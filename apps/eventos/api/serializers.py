@@ -17,22 +17,33 @@ class TipoEventoSerializer(serializers.ModelSerializer):
 
 
 class EventoSerializer(serializers.ModelSerializer):
-    tipo = serializers.SerializerMethodField()
+    tipo_evento = serializers.SerializerMethodField()
     promedio_valoracion = serializers.FloatField(source='rating_avg', read_only=True)
-    lugar = serializers.CharField(source='direccion', read_only=True)
+    is_favorito = serializers.SerializerMethodField()
 
     class Meta:
         model = Evento
         fields = [
-            'id', 'nombre', 'descripcion', 'tipo', 'fecha_inicio', 'fecha_fin',
-            'imagen', 'lugar', 'promedio_valoracion',
+            'id', 'nombre', 'descripcion', 'tipo_evento', 'fecha_inicio', 'fecha_fin',
+            'direccion', 'latitud', 'longitud', 'imagen', 'hora_apertura', 'hora_cierre',
+            'precio', 'es_gratuito', 'cupo_maximo', 'rating_count', 'promedio_valoracion',
+            'is_favorito', 'es_destacado',
         ]
-        read_only_fields = ('promedio_valoracion', 'lugar')
+        read_only_fields = ('promedio_valoracion', 'rating_count')
 
-    def get_tipo(self, obj):
+    def get_tipo_evento(self, obj):
         if obj.tipo_evento:
             return {
                 'id': obj.tipo_evento.id,
                 'nombre': obj.tipo_evento.nombre
             }
         return None
+
+    def get_is_favorito(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            from django.contrib.contenttypes.models import ContentType
+            from apps.gestiones.models import Favorito
+            ct = ContentType.objects.get_for_model(obj)
+            return Favorito.objects.filter(usuario=request.user, content_type=ct, object_id=obj.id, estado=True).exists()
+        return False

@@ -9,13 +9,12 @@ from apps.gestiones.api.serializers import ValoracionComentarioSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django.contrib.contenttypes.models import ContentType
-
+from math import radians, sin, cos, sqrt, atan2
 
 class TipoLugarTuristicoViewset(viewsets.ReadOnlyModelViewSet):
     queryset = TipoLugarTuristico.objects.all()
-    # Serializer not currently explicitly requested but necessary. Reusing implicit or creating a simple one later.
-    # Actually wait, we don't have a TipoLugarTuristicoSerializer, let's just make one inline or rely on one.
-    pass  # We need to create a serializer for this in serializers.py
+    
+    pass  
 
 
 class LugarTuristicoViewset(viewsets.ModelViewSet):
@@ -25,6 +24,11 @@ class LugarTuristicoViewset(viewsets.ModelViewSet):
     filterset_fields = ['tipo_lugar_turistico', 'es_destacado']
     search_fields = ['nombre', 'descripcion']
     ordering_fields = ['rating_avg', 'rating_count', 'nombre']
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'imagenes', 'etiquetas', 'valoraciones']:
@@ -128,3 +132,59 @@ class LugarTuristicoViewset(viewsets.ModelViewSet):
             serializer.is_valid(raise_exception=True)
             serializer.save(usuario=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['get'], url_path='lugares-cercanos')
+    def lugares_cercanos(self, request, pk=None):
+        lugar_actual = self.get_object()
+        otros_lugares = LugarTuristico.objects.filter(estado=True).exclude(id=lugar_actual.id)
+
+        lugares_con_distancia = []
+
+        for lugar in otros_lugares:
+            distancia = self._calcular_distancia_haversine(
+                lugar_actual.latitud, 
+                lugar_actual.longitud, 
+                lugar.latitud, 
+                lugar.longitud
+            )
+            
+            if distancia <= 10:  # Filtrar lugares dentro de un radio de 10 km
+                lugares_con_distancia.append({
+                    'id': lugar.id,
+                    'nombre': lugar.nombre,
+                    
+                    'distancia_km': round(distancia, 1),
+                    'imagen': lugar.imagen.url if lugar.imagen else None,
+                    
+                    'latitud': lugar.latitud,
+                    'longitud': lugar.longitud,
+                    
+                    'rating_avg': lugar.rating_avg,
+                    'rating_count': lugar.rating_count,
+                })
+
+        # Ordenar los lugares por distancia
+        lugares_con_distancia.sort(key=lambda x: x['distancia_km'])
+
+        return Response(lugares_con_distancia[:3]) 
+
+    def _calcular_distancia_haversine(self, lat1, lon1, lat2, lon2):
+        R = 6371  # Radio de la Tierra en km
+        
+        # Convertir a radianes
+        lat1_rad = radians(lat1)
+        lat2_rad = radians(lat2)
+        lon1_rad = radians(lon1)
+        lon2_rad = radians(lon2)
+
+        # Diferencias
+        dlat = lat2_rad - lat1_rad
+        dlon = lon2_rad - lon1_rad
+
+        # Fórmula de Haversine
+        a = sin(dlat / 2)**2 + cos(lat1_rad) * cos(lat2_rad) * sin(dlon / 2)**2
+        c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+        # Distancia
+        distancia = R * c
+        return distancia

@@ -93,12 +93,14 @@ class ExplorarView(APIView):
         alojamiento_list = Alojamiento.objects.filter(estado=True, es_destacado=True).order_by('-rating_avg')[:5]
 
         # ESTRUCTURA SIMPLE QUE EL FRONTEND ESPERA
+        # Pasar contexto con el request para que los serializers puedan acceder al usuario autenticado
+        context = {'request': request}
         return Response({
-            "destacados": LugarTuristicoSerializer(lugares_destacados, many=True).data,
-            "eventos": EventoSerializer(eventos_semana, many=True).data,
-            "noticias": NoticiaSerializer(noticias_recientes, many=True).data,
-            "restaurantes": RestauranteSerializer(restaurante_list, many=True).data,
-            "alojamientos": AlojamientoSerializer(alojamiento_list, many=True).data,
+            "destacados": LugarTuristicoSerializer(lugares_destacados, many=True, context=context).data,
+            "eventos": EventoSerializer(eventos_semana, many=True, context=context).data,
+            "noticias": NoticiaSerializer(noticias_recientes, many=True, context=context).data,
+            "restaurantes": RestauranteSerializer(restaurante_list, many=True, context=context).data,
+            "alojamientos": AlojamientoSerializer(alojamiento_list, many=True, context=context).data,
         })
 
 
@@ -135,16 +137,24 @@ class BuscarView(APIView):
         if len(query) < 2:
             return Response({"detail": "La consulta de búsqueda debe tener al menos 2 caracteres."}, status=400)
 
+        # Serializers importados
+        from apps.lugaresturisticos.api.serializers import LugarTuristicoSerializer
+        from apps.eventos.api.serializers import EventoSerializer
+        from apps.noticias.api.serializers import NoticiaSerializer
+        from apps.restaurantes.api.serializers import RestauranteSerializer
+        from apps.alojamientos.api.serializers import AlojamientoSerializer
+
         lugares = LugarTuristico.objects.filter(estado=True).filter(Q(nombre__icontains=query) | Q(descripcion__icontains=query))[:5]
         restaurantes = Restaurante.objects.filter(estado=True).filter(Q(nombre__icontains=query) | Q(descripcion__icontains=query))[:5]
         alojamientos = Alojamiento.objects.filter(estado=True).filter(Q(nombre__icontains=query) | Q(descripcion__icontains=query))[:5]
         eventos = Evento.objects.filter(estado=True).filter(Q(nombre__icontains=query) | Q(descripcion__icontains=query))[:5]
         noticias = Noticia.objects.filter(estado=True).filter(Q(titulo__icontains=query) | Q(extracto__icontains=query))[:5]
 
+        context = {'request': request}
         return Response({
-            "lugares": [get_compact_dict(o) for o in lugares],
-            "restaurantes": [get_compact_dict(o) for o in restaurantes],
-            "alojamientos": [get_compact_dict(o) for o in alojamientos],
-            "eventos": [get_compact_dict(o) for o in eventos],
-            "noticias": [get_compact_dict(o) for o in noticias],
+            "lugares": LugarTuristicoSerializer(lugares, many=True, context=context).data,
+            "restaurantes": RestauranteSerializer(restaurantes, many=True, context=context).data,
+            "alojamientos": AlojamientoSerializer(alojamientos, many=True, context=context).data,
+            "eventos": EventoSerializer(eventos, many=True, context=context).data,
+            "noticias": NoticiaSerializer(noticias, many=True, context=context).data,
         })

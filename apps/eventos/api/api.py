@@ -29,6 +29,11 @@ class EventoViewset(viewsets.ModelViewSet):
     search_fields = ['nombre', 'descripcion']
     ordering_fields = ['fecha_inicio', 'precio', 'rating_avg']
 
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
+
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'valoraciones']:
             permission_classes = [permissions.IsAuthenticated]

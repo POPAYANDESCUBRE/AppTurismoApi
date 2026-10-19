@@ -1,7 +1,3 @@
-"""
-Script para crear datos de prueba para TurismoAPP
-Ejecutar con: python populate_db.py
-"""
 import os
 import sys
 import django

@@ -33,9 +33,11 @@ class LugarTuristicoSerializer(serializers.ModelSerializer):
         model = LugarTuristico
         fields = [
             'id', 'nombre', 'descripcion', 'tipo', 'latitud', 'longitud',
-            'imagen', 'direccion', 'is_favorito', 'promedio_valoracion',
+            'imagen', 'direccion', 'hora_apertura', 'hora_cierre', 'telefono',
+            'sitio_web', 'precio_entrada', 'is_favorito', 'promedio_valoracion',
+            'rating_count',
         ]
-        read_only_fields = ('promedio_valoracion',)
+        read_only_fields = ('promedio_valoracion', 'rating_count')
 
     def get_is_favorito(self, obj):
         request = self.context.get('request')
@@ -48,7 +50,7 @@ class LugarTuristicoSerializer(serializers.ModelSerializer):
                 estado=True
             ).exists()
         return False
-    
+
     def get_tipo(self, obj):
         if obj.tipo_lugar_turistico:
             return {

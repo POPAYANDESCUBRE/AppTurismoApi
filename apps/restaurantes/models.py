@@ -16,9 +16,6 @@ class CategoriaMenu(InformacionBase):
 
 
 class TipoRestaurante(InformacionBase):
-    """
-    Tipos de restaurantes: Heritage Dining, Casual Dining, Fast Food, etc.
-    """
     nombre = models.CharField(max_length=50, unique=True)
 
     def __str__(self):

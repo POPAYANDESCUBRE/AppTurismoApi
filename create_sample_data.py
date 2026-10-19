@@ -1,8 +1,3 @@
-"""
-Script para crear datos de prueba para la aplicación TurismoAPP
-Ejecutar con: python manage.py shell < create_sample_data.py
-"""
-
 from apps.lugaresturisticos.models import LugarTuristico, TipoLugarTuristico
 from apps.usuarios.models import Usuario, TipoDeCuenta
 

@@ -18,6 +18,9 @@ class TipoHabitacionSerializer(serializers.ModelSerializer):
 
 class AlojamientoSerializer(serializers.ModelSerializer):
     is_favorito = serializers.SerializerMethodField()
+    tipo_alojamiento = TipoAlojamientoSerializer(read_only=True)
+    tipo_habitacion = TipoHabitacionSerializer(read_only=True)
+    promedio_valoracion = serializers.FloatField(source='rating_avg', read_only=True)
 
     class Meta:
         model = Alojamiento
@@ -25,10 +28,10 @@ class AlojamientoSerializer(serializers.ModelSerializer):
             'id', 'nombre', 'descripcion', 'direccion', 'latitud', 'longitud',
             'imagen', 'hora_apertura', 'hora_cierre', 'tipo_alojamiento', 'tipo_habitacion',
             'precio', 'capacidad_personas', 'telefono', 'sitio_web',
-            'rating_avg', 'rating_count', 'es_destacado', 'is_favorito',
+            'rating_avg', 'rating_count', 'promedio_valoracion', 'es_destacado', 'is_favorito',
             'fecha_creacion', 'fecha_actualizacion', 'estado',
         ]
-        read_only_fields = ('fecha_creacion', 'fecha_actualizacion', 'estado', 'rating_avg', 'rating_count')
+        read_only_fields = ('fecha_creacion', 'fecha_actualizacion', 'estado', 'rating_avg', 'rating_count', 'promedio_valoracion')
 
     def get_is_favorito(self, obj):
         request = self.context.get('request')
