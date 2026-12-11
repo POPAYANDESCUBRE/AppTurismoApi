@@ -64,6 +64,8 @@ class Restaurante(InformacionBase):
         indexes = [
             models.Index(fields=['latitud', 'longitud']),
             models.Index(fields=['nombre']),
+            # Home/Explorar: filter(estado=True, es_destacado=True).order_by('-rating_avg')
+            models.Index(fields=['estado', 'es_destacado', '-rating_avg'], name='rest_destacado_rating_idx'),
         ]
 
 

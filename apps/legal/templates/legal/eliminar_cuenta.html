@@ -1,0 +1,29 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Eliminar tu cuenta{% endblock %}
+{% block contenido %}
+<h1>Eliminar tu cuenta de Popayán Descubre</h1>
+
+<h2>Desde la app (inmediato)</h2>
+<ol>
+  <li>Abre la app e inicia sesión.</li>
+  <li>Ve a <strong>Perfil → Ajustes → Eliminar cuenta</strong>.</li>
+  <li>Confirma. La cuenta se borra en ese momento.</li>
+</ol>
+
+<h2>Sin acceso a la app</h2>
+<p>Escribe a <strong>{{ r.correo }}</strong> desde el correo con el que te registraste, con el asunto
+"Eliminar cuenta". Para proteger tu cuenta podemos pedirte que confirmes que eres el titular. La
+eliminaremos en un máximo de 15 días hábiles y te lo confirmaremos por correo.</p>
+
+<h2>Qué se borra</h2>
+<p class="aviso">Se eliminan de forma definitiva tu cuenta y datos de perfil (correo, nombre, documento,
+fecha de nacimiento, foto…), tus favoritos, tu historial de visitas, tus notificaciones y
+preferencias, y tus reseñas y "me gusta". Esta acción no se puede deshacer. Después podrás volver a
+registrarte con el mismo correo como un usuario nuevo.</p>
+
+<h2>Qué se conserva</h2>
+<p>Nada asociado a ti en la base de datos activa. Las copias de seguridad, que pueden contener tus
+datos, se sobrescriben como máximo en {{ r.retencion_backups }} días.</p>
+
+<p>Más información en la <a href="{% url 'legal_privacidad' %}">Política de tratamiento de datos personales</a>.</p>
+{% endblock %}

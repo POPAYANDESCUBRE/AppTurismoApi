@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · Popayán Descubre</title>
+  <style>
+    :root { color-scheme: light dark; --acento: #8a5a2b; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.6;
+           max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+    h2 { font-size: 1.15rem; margin-top: 2rem; color: var(--acento); }
+    .meta { opacity: .75; font-size: .9rem; }
+    table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    th, td { border: 1px solid #8884; padding: .5rem; text-align: left; vertical-align: top; }
+    nav a { margin-right: 1rem; }
+    .aviso { border-left: 4px solid var(--acento); padding: .5rem 1rem; background: #8a5a2b14; }
+  </style>
+</head>
+<body>
+  <nav class="meta">
+    <a href="{% url 'legal_privacidad' %}">Privacidad</a>
+    <a href="{% url 'legal_terminos' %}">Términos</a>
+    <a href="{% url 'legal_eliminar_cuenta' %}">Eliminar cuenta</a>
+  </nav>
+  {% block contenido %}{% endblock %}
+</body>
+</html>

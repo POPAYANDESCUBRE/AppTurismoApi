@@ -9,6 +9,12 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('health/', health_check, name='health_check'),
 
+    # Páginas legales públicas (política de privacidad, términos, borrado de cuenta)
+    path('legal/', include('apps.legal.urls')),
+
+    # Páginas de la cuenta (enlace del correo de recuperación de contraseña)
+    path('cuenta/', include('apps.usuarios.urls')),
+
     # API v1 routes
     path('api/v1/', include('apps.usuarios.api.urls')),
     path('api/v1/', include('apps.lugaresturisticos.api.urls')),

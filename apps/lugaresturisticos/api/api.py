@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from apps.lugaresturisticos.models import LugarTuristico, ImagenLugar, EtiquetaLugar, TipoLugarTuristico
 from apps.gestiones.models import ValoracionComentario
-from .serializers import LugarTuristicoSerializer, ImagenLugarSerializer, EtiquetaLugarSerializer
+from .serializers import LugarTuristicoSerializer, ImagenLugarSerializer, EtiquetaLugarSerializer, TipoLugarTuristicoSerializer
 from apps.gestiones.api.serializers import ValoracionComentarioSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -12,13 +12,15 @@ from django.contrib.contenttypes.models import ContentType
 from math import radians, sin, cos, sqrt, atan2
 
 class TipoLugarTuristicoViewset(viewsets.ReadOnlyModelViewSet):
+    # Catálogo corto: la app lo consume como lista plana (List<Tipo...>), sin envoltorio paginado
+    pagination_class = None
     queryset = TipoLugarTuristico.objects.all()
-    
-    pass  
+    serializer_class = TipoLugarTuristicoSerializer
 
 
 class LugarTuristicoViewset(viewsets.ModelViewSet):
-    queryset = LugarTuristico.objects.filter(estado=True).prefetch_related('imagenes', 'etiquetas')
+    # Orden estable: sin él, PostgreSQL puede repetir/saltar elementos entre páginas
+    queryset = LugarTuristico.objects.filter(estado=True).order_by('-es_destacado', '-rating_avg', 'id').prefetch_related('imagenes', 'etiquetas')
     serializer_class = LugarTuristicoSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ['tipo_lugar_turistico', 'es_destacado']
@@ -100,7 +102,7 @@ class LugarTuristicoViewset(viewsets.ModelViewSet):
         ct = ContentType.objects.get_for_model(LugarTuristico)
         
         if request.method == 'GET':
-            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=lugar.id, estado=True)
+            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=lugar.id, estado=True).order_by('-id')
             page = self.paginate_queryset(valoraciones)
             if page is not None:
                 serializer = ValoracionComentarioSerializer(page, many=True)
@@ -114,13 +116,13 @@ class LugarTuristicoViewset(viewsets.ModelViewSet):
             data['id_entidad'] = lugar.id
 
             # Si es un "like" (valoracion=5 y sin texto), verificar que no exista otro like del usuario
-            if data.get('valoracion') == 5 and not data.get('texto'):
+            if str(data.get('valoracion')) == '5' and not data.get('texto'):
                 if ValoracionComentario.objects.filter(
                     content_type=ct,
                     object_id=lugar.id,
                     usuario=request.user,
                     valoracion=5,
-                    texto__isnull=True,
+                    texto='',  # TextField(default='') nunca es NULL: un like se guarda con texto vacío
                     estado=True
                 ).exists():
                     return Response({"detail": "Ya has dado 'Me gusta' a este lugar."}, status=status.HTTP_400_BAD_REQUEST)

@@ -12,12 +12,15 @@ from django.contrib.contenttypes.models import ContentType
 
 
 class TipoEventoViewset(viewsets.ReadOnlyModelViewSet):
+    # Catálogo corto: la app lo consume como lista plana (List<Tipo...>), sin envoltorio paginado
+    pagination_class = None
     queryset = TipoEvento.objects.all()
     serializer_class = TipoEventoSerializer
 
 
 class EventoViewset(viewsets.ModelViewSet):
-    queryset = Evento.objects.filter(estado=True)
+    # Orden por defecto: próximos primero (y paginación estable)
+    queryset = Evento.objects.filter(estado=True).order_by('fecha_inicio', 'id')
     serializer_class = EventoSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = {
@@ -25,6 +28,8 @@ class EventoViewset(viewsets.ModelViewSet):
         'es_destacado': ['exact'],
         'es_gratuito': ['exact'],
         'fecha_inicio': ['gte', 'lte'],
+        # Vigentes (en curso o futuros): ?fecha_fin__gte=<ahora>
+        'fecha_fin': ['gte', 'lte'],
     }
     search_fields = ['nombre', 'descripcion']
     ordering_fields = ['fecha_inicio', 'precio', 'rating_avg']
@@ -54,7 +59,7 @@ class EventoViewset(viewsets.ModelViewSet):
         ct = ContentType.objects.get_for_model(Evento)
         
         if request.method == 'GET':
-            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=evento.id, estado=True)
+            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=evento.id, estado=True).order_by('-id')
             page = self.paginate_queryset(valoraciones)
             if page is not None:
                 serializer = ValoracionComentarioSerializer(page, many=True)
@@ -68,13 +73,13 @@ class EventoViewset(viewsets.ModelViewSet):
             data['id_entidad'] = evento.id
 
             # Si es un "like" (valoracion=5 y sin texto), verificar que no exista otro like del usuario
-            if data.get('valoracion') == 5 and not data.get('texto'):
+            if str(data.get('valoracion')) == '5' and not data.get('texto'):
                 if ValoracionComentario.objects.filter(
                     content_type=ct,
                     object_id=evento.id,
                     usuario=request.user,
                     valoracion=5,
-                    texto__isnull=True,
+                    texto='',  # TextField(default='') nunca es NULL: un like se guarda con texto vacío
                     estado=True
                 ).exists():
                     return Response({"detail": "Ya has dado 'Me gusta' a este evento."}, status=status.HTTP_400_BAD_REQUEST)

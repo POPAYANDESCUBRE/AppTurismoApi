@@ -45,3 +45,7 @@ class Evento(InformacionBase):
         db_table = "eventos.Evento"
         verbose_name = "Evento"
         verbose_name_plural = "Eventos"
+        indexes = [
+            # Próximos eventos: filter(estado=True, fecha_inicio__gte=now).order_by('fecha_inicio')
+            models.Index(fields=['estado', 'fecha_inicio'], name='evento_estado_fecha_idx'),
+        ]

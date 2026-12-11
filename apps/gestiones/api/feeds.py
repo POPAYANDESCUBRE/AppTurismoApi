@@ -5,7 +5,8 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.utils import timezone
 from datetime import timedelta
-from django.db.models import Q
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Count, Q
 
 # Models
 from apps.usuarios.models import Idioma, Nacionalidad, TipoDeCuenta, TipoDocumento
@@ -13,7 +14,7 @@ from apps.lugaresturisticos.models import TipoLugarTuristico, LugarTuristico
 from apps.eventos.models import TipoEvento, Evento
 from apps.alojamientos.models import TipoAlojamiento, TipoHabitacion, Alojamiento
 from apps.restaurantes.models import CategoriaMenu, Restaurante
-from apps.gestiones.models import RedSocial
+from apps.gestiones.models import RedSocial, ValoracionComentario
 from apps.noticias.models import Noticia
 
 # Serializers
@@ -60,6 +61,44 @@ def get_compact_dict(obj):
     return base
 
 
+def resumen_interacciones(request, grupos):
+    """
+    Likes, comentarios y "me gusta" propio de cada entidad, con una consulta agregada por tipo.
+
+    `grupos` = [(tipo, Modelo, objetos)]. Mismo criterio que la app y los endpoints de valoraciones:
+    like = valoración 5 sin texto; comentario = valoración con texto; solo valoraciones activas.
+    Evita que la app haga una petición por entidad (≈30) y que los contadores se corten en 20.
+    """
+    es_like = Q(valoracion=5, texto='')
+    usuario = request.user if request.user.is_authenticated else None
+    resultado = []
+    for tipo, modelo, objetos in grupos:
+        ids = [o.id for o in objetos]
+        if not ids:
+            continue
+        qs = ValoracionComentario.objects.filter(
+            content_type=ContentType.objects.get_for_model(modelo), object_id__in=ids, estado=True
+        )
+        conteos = {
+            fila['object_id']: fila
+            for fila in qs.values('object_id').annotate(
+                likes=Count('id', filter=es_like),
+                comentarios=Count('id', filter=~Q(texto='')),
+            )
+        }
+        propios = set(qs.filter(es_like, usuario=usuario).values_list('object_id', flat=True)) if usuario else set()
+        for i in ids:
+            fila = conteos.get(i, {})
+            resultado.append({
+                "tipo": tipo,
+                "id": i,
+                "likes": fila.get('likes', 0),
+                "comentarios": fila.get('comentarios', 0),
+                "me_gusta": i in propios,
+            })
+    return resultado
+
+
 class ExplorarView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -75,22 +114,22 @@ class ExplorarView(APIView):
         from apps.alojamientos.api.serializers import AlojamientoSerializer
 
         # Lugares destacados (top 5 con mejor rating)
-        lugares_destacados = LugarTuristico.objects.filter(estado=True, es_destacado=True).order_by('-rating_avg')[:5]
+        lugares_destacados = list(LugarTuristico.objects.filter(estado=True, es_destacado=True).order_by('-rating_avg')[:5])
 
         # Eventos próximos (próxima semana + eventos destacados)
-        eventos_semana = Evento.objects.filter(
+        eventos_semana = list(Evento.objects.filter(
             estado=True,
             fecha_inicio__gte=now
-        ).order_by('fecha_inicio')[:5]
+        ).order_by('fecha_inicio')[:5])
 
         # Noticias recientes (últimas 3)
-        noticias_recientes = Noticia.objects.filter(estado=True).order_by('-publicado_en', '-fecha_creacion')[:3]
+        noticias_recientes = list(Noticia.objects.filter(estado=True).order_by('-publicado_en', '-fecha_creacion')[:3])
         
         # Restaurantes destacados (top 5 con mejor rating)
-        restaurante_list = Restaurante.objects.filter(estado=True, es_destacado=True).order_by('-rating_avg')[:5]
+        restaurante_list = list(Restaurante.objects.filter(estado=True, es_destacado=True).order_by('-rating_avg')[:5])
         
         # Alojamientos destacados (top 5 con mejor rating)
-        alojamiento_list = Alojamiento.objects.filter(estado=True, es_destacado=True).order_by('-rating_avg')[:5]
+        alojamiento_list = list(Alojamiento.objects.filter(estado=True, es_destacado=True).order_by('-rating_avg')[:5])
 
         # ESTRUCTURA SIMPLE QUE EL FRONTEND ESPERA
         # Pasar contexto con el request para que los serializers puedan acceder al usuario autenticado
@@ -101,6 +140,14 @@ class ExplorarView(APIView):
             "noticias": NoticiaSerializer(noticias_recientes, many=True, context=context).data,
             "restaurantes": RestauranteSerializer(restaurante_list, many=True, context=context).data,
             "alojamientos": AlojamientoSerializer(alojamiento_list, many=True, context=context).data,
+            # Contadores de la tarjeta de cada entidad: las claves de "tipo" son las que usa la app
+            "interacciones": resumen_interacciones(request, [
+                ("lugar", LugarTuristico, lugares_destacados),
+                ("evento", Evento, eventos_semana),
+                ("restaurante", Restaurante, restaurante_list),
+                ("alojamiento", Alojamiento, alojamiento_list),
+                ("noticia", Noticia, noticias_recientes),
+            ]),
         })
 
 

@@ -1,0 +1,26 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Nueva contraseña{% endblock %}
+{% block contenido %}
+<h1>Crea una contraseña nueva</h1>
+{% if validlink %}
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="aviso">{{ form.non_field_errors }}</div>{% endif %}
+    <p>
+      <label for="id_new_password1">Contraseña nueva</label><br>
+      <input type="password" name="new_password1" id="id_new_password1" autocomplete="new-password" required>
+    </p>
+    {% if form.new_password1.errors %}<div class="aviso">{{ form.new_password1.errors }}</div>{% endif %}
+    <p class="meta">Al menos 8 caracteres; no puede ser solo números ni una contraseña muy común.</p>
+    <p>
+      <label for="id_new_password2">Repite la contraseña</label><br>
+      <input type="password" name="new_password2" id="id_new_password2" autocomplete="new-password" required>
+    </p>
+    {% if form.new_password2.errors %}<div class="aviso">{{ form.new_password2.errors }}</div>{% endif %}
+    <p><button type="submit">Guardar contraseña</button></p>
+  </form>
+{% else %}
+  <p class="aviso">Este enlace ya no es válido: caduca en 1 hora y solo se puede usar una vez.</p>
+  <p>Pide uno nuevo desde la app, en «¿Olvidaste tu contraseña?».</p>
+{% endif %}
+{% endblock %}

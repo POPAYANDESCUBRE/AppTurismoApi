@@ -85,6 +85,9 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     idioma = models.ForeignKey(Idioma, on_delete=models.SET_NULL, null=True, blank=True)
     nacionalidad = models.ForeignKey(Nacionalidad, on_delete=models.SET_NULL, null=True, blank=True)
     avatar_url = models.URLField(blank=True, default='')
+    # Prueba de la autorización de tratamiento de datos (Ley 1581 de 2012, art. 8 b y art. 9)
+    politica_aceptada_en = models.DateTimeField(null=True, blank=True)
+    politica_version = models.CharField(max_length=100, blank=True, default='')
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
     eliminado_en = models.DateTimeField(null=True, blank=True)
@@ -95,6 +98,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     objects = PersonalizacionUsuario()
 
     USERNAME_FIELD = 'correo'
+    EMAIL_FIELD = 'correo'  # lo usan el formulario y el token de recuperación de contraseña
     REQUIRED_FIELDS = ['nombre', 'apellido']
 
     def __str__(self):

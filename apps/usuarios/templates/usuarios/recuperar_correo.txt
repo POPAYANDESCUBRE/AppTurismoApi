@@ -1,0 +1,11 @@
+{% autoescape off %}Hola{% if user.nombre %} {{ user.nombre }}{% endif %}:
+
+Recibimos una solicitud para restablecer la contraseña de tu cuenta de Popayán Descubre.
+Para elegir una contraseña nueva, abre este enlace:
+
+{{ protocol }}://{{ domain }}{% url 'cuenta_restablecer' uidb64=uid token=token %}
+
+El enlace sirve una sola vez y caduca en 1 hora.
+
+Si no fuiste tú, ignora este correo: tu contraseña no cambiará.
+{% endautoescape %}

@@ -49,8 +49,10 @@ class UsuarioSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Usuario
-        fields = ['id', 'tipo_de_cuenta', 'tipo_documento', 'identificacion', 'correo', 'password', 'nombre', 'apellido', 'fecha_nacimiento', 'idioma', 'nacionalidad', 'avatar_url', 'fecha_creacion', 'fecha_actualizacion', 'is_active']
-        read_only_fields = ('tipo_de_cuenta', 'fecha_creacion', 'fecha_actualizacion', 'is_active')
+        fields = ['id', 'tipo_de_cuenta', 'tipo_documento', 'identificacion', 'correo', 'password', 'nombre', 'apellido', 'fecha_nacimiento', 'idioma', 'nacionalidad', 'avatar_url', 'fecha_creacion', 'fecha_actualizacion', 'is_active',
+                  'politica_aceptada_en', 'politica_version']
+        read_only_fields = ('tipo_de_cuenta', 'fecha_creacion', 'fecha_actualizacion', 'is_active',
+                            'politica_aceptada_en', 'politica_version')
         extra_kwargs = {
             'password': {'required': False},
             'nombre': {'required': False},
@@ -68,3 +70,30 @@ class UsuarioSerializer(serializers.ModelSerializer):
             instance.set_password(password)
         instance.save()
         return instance
+
+
+class RegistroSerializer(UsuarioSerializer):
+    """
+    Registro: exige la aceptación expresa de la política de datos y deja constancia de cuándo
+    y de qué versión se aceptó (el titular puede pedir prueba de su autorización).
+    """
+    acepta_politica = serializers.BooleanField(write_only=True)
+
+    class Meta(UsuarioSerializer.Meta):
+        fields = UsuarioSerializer.Meta.fields + ['acepta_politica']
+
+    def validate_acepta_politica(self, value):
+        if not value:
+            raise serializers.ValidationError(
+                'Debes aceptar la política de tratamiento de datos personales para crear la cuenta.'
+            )
+        return value
+
+    def create(self, validated_data):
+        from django.utils import timezone
+        from apps.legal.conf import version_politica
+
+        validated_data.pop('acepta_politica')
+        validated_data['politica_aceptada_en'] = timezone.now()
+        validated_data['politica_version'] = version_politica()
+        return super().create(validated_data)

@@ -12,17 +12,22 @@ from django.contrib.contenttypes.models import ContentType
 
 
 class TipoAlojamientoViewset(viewsets.ReadOnlyModelViewSet):
+    # Catálogo corto: la app lo consume como lista plana (List<Tipo...>), sin envoltorio paginado
+    pagination_class = None
     queryset = TipoAlojamiento.objects.all()
     serializer_class = TipoAlojamientoSerializer
 
 
 class TipoHabitacionViewset(viewsets.ReadOnlyModelViewSet):
+    # Catálogo corto: la app lo consume como lista plana (List<Tipo...>), sin envoltorio paginado
+    pagination_class = None
     queryset = TipoHabitacion.objects.all()
     serializer_class = TipoHabitacionSerializer
 
 
 class AlojamientoViewset(viewsets.ModelViewSet):
-    queryset = Alojamiento.objects.filter(estado=True)
+    # Orden estable: sin él, PostgreSQL puede repetir/saltar elementos entre páginas
+    queryset = Alojamiento.objects.filter(estado=True).order_by('-es_destacado', '-rating_avg', 'id')
     serializer_class = AlojamientoSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ['tipo_alojamiento', 'tipo_habitacion', 'es_destacado']
@@ -54,7 +59,7 @@ class AlojamientoViewset(viewsets.ModelViewSet):
         ct = ContentType.objects.get_for_model(Alojamiento)
         
         if request.method == 'GET':
-            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=alojamiento.id, estado=True)
+            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=alojamiento.id, estado=True).order_by('-id')
             page = self.paginate_queryset(valoraciones)
             if page is not None:
                 serializer = ValoracionComentarioSerializer(page, many=True)
@@ -68,13 +73,13 @@ class AlojamientoViewset(viewsets.ModelViewSet):
             data['id_entidad'] = alojamiento.id
 
             # Si es un "like" (valoracion=5 y sin texto), verificar que no exista otro like del usuario
-            if data.get('valoracion') == 5 and not data.get('texto'):
+            if str(data.get('valoracion')) == '5' and not data.get('texto'):
                 if ValoracionComentario.objects.filter(
                     content_type=ct,
                     object_id=alojamiento.id,
                     usuario=request.user,
                     valoracion=5,
-                    texto__isnull=True,
+                    texto='',  # TextField(default='') nunca es NULL: un like se guarda con texto vacío
                     estado=True
                 ).exists():
                     return Response({"detail": "Ya has dado 'Me gusta' a este alojamiento."}, status=status.HTTP_400_BAD_REQUEST)

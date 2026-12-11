@@ -1,0 +1,117 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Política de privacidad{% endblock %}
+{% block contenido %}
+<h1>Política de tratamiento de datos personales</h1>
+<p class="meta">Popayán Descubre · Vigente desde: {{ r.vigencia }}</p>
+
+<p>Esta política explica qué datos personales trata la aplicación Popayán Descubre, para qué y cuáles
+son tus derechos, conforme a la Ley 1581 de 2012 y el Decreto 1377 de 2013 (compilado en el Decreto
+1074 de 2015) de la República de Colombia.</p>
+
+<h2>1. Responsable del tratamiento</h2>
+<ul>
+  <li><strong>Responsable:</strong> {{ r.responsable }}</li>
+  <li><strong>Identificación:</strong> {{ r.identificacion }}</li>
+  <li><strong>Dirección:</strong> {{ r.direccion }}, {{ r.ciudad }}, Colombia</li>
+  <li><strong>Correo para consultas y reclamos:</strong> {{ r.correo }}</li>
+  <li><strong>Teléfono:</strong> {{ r.telefono }}</li>
+</ul>
+
+<h2>2. Datos que tratamos</h2>
+<table>
+  <tr><th>Dato</th><th>Cuándo se recoge</th></tr>
+  <tr><td>Correo electrónico y contraseña (la contraseña se guarda cifrada con un algoritmo de un solo
+      sentido; nadie, ni el Responsable, puede leerla)</td><td>Al crear tu cuenta</td></tr>
+  <tr><td>Nombre, apellido, tipo y número de documento, fecha de nacimiento, nacionalidad, idioma y
+      foto de perfil</td><td>Solo si los proporcionas en el registro o en tu perfil</td></tr>
+  <tr><td>Lugares, restaurantes, alojamientos y eventos que guardas como favoritos</td><td>Al marcarlos</td></tr>
+  <tr><td>Historial de los lugares, restaurantes, alojamientos y eventos que abres en la app</td>
+      <td>Al abrir su ficha con la sesión iniciada</td></tr>
+  <tr><td>Reseñas, puntuaciones y "me gusta"</td><td>Al publicarlos</td></tr>
+  <tr><td>Notificaciones que te enviamos y tus preferencias de notificación</td><td>Durante el uso</td></tr>
+  <tr><td>Dirección IP y datos técnicos de las peticiones</td><td>En cada conexión con el servidor</td></tr>
+  <tr><td>Informes técnicos de errores: tipo de error, pantalla o función donde ocurrió, modelo de
+      dispositivo, versión del sistema y de la app. No incluyen tu nombre, correo, contraseña,
+      ubicación ni dirección IP</td><td>Cuando la app o el servidor fallan</td></tr>
+</table>
+<p><strong>Ubicación:</strong> la app usa la ubicación de tu dispositivo, solo si das permiso, para
+mostrarte en el mapa. Esa ubicación se usa en tu teléfono y <strong>no se envía ni se guarda en
+nuestro servidor</strong>.</p>
+<p>No tratamos datos sensibles (salud, origen étnico, orientación política o religiosa, datos
+biométricos, etc.) y te pedimos que no los incluyas en tus reseñas.</p>
+
+<h2>3. Para qué usamos tus datos</h2>
+<ul>
+  <li>Crear y mantener tu cuenta e iniciar sesión de forma segura.</li>
+  <li>Guardar tus favoritos y mostrarte las estadísticas de tu historial de visitas.</li>
+  <li>Publicar tus reseñas y puntuaciones, y calcular la valoración media de cada sitio.</li>
+  <li>Enviarte las notificaciones que hayas activado.</li>
+  <li>Proteger el servicio: limitar intentos de inicio de sesión, prevenir abusos y diagnosticar y
+      corregir errores.</li>
+</ul>
+<p>No vendemos tus datos, no los usamos para publicidad y no los compartimos con terceros para sus
+propios fines.</p>
+
+<h2>4. Qué ven otros usuarios</h2>
+<p>El texto y la puntuación de tus reseñas son públicos dentro de la app. Se muestran asociados a un
+identificador numérico interno, no a tu nombre ni a tu correo.</p>
+
+<h2>5. Encargados y transferencia internacional</h2>
+<p>Para prestar el servicio usamos proveedores que tratan datos por cuenta del Responsable y cuyos
+servidores pueden estar fuera de Colombia:</p>
+<ul>
+  <li><strong>Railway</strong> (alojamiento del servidor y la base de datos).</li>
+  <li><strong>Mapbox</strong> (mapas): recibe la dirección IP y la zona del mapa que se está viendo
+      para servir los mapas, y puede recoger datos técnicos de uso del mapa.</li>
+  <li><strong>Sentry</strong> (Functional Software, Inc.): recibe los informes técnicos de errores
+      descritos arriba para que podamos corregir fallos. Se conservan como máximo 90 días.</li>
+  <li><strong>Proveedor de correo electrónico</strong>: recibe tu dirección de correo y el enlace de
+      recuperación cuando pides restablecer la contraseña, solo para entregarte ese mensaje.</li>
+</ul>
+<p>Al aceptar esta política autorizas esa transmisión, que se hace con medidas de seguridad
+adecuadas y solo para las finalidades descritas.</p>
+
+<h2>6. Cuánto tiempo conservamos los datos</h2>
+<ul>
+  <li>Mientras tu cuenta exista.</li>
+  <li>Si eliminas tu cuenta, se borran de inmediato tu cuenta, favoritos, historial, notificaciones,
+      preferencias y reseñas. Ver <a href="{% url 'legal_eliminar_cuenta' %}">cómo eliminar tu cuenta</a>.</li>
+  <li>Las copias de seguridad se conservan como máximo {{ r.retencion_backups }} días y después se sobrescriben.</li>
+  <li>Los contadores de seguridad de inicio de sesión se guardan como máximo 15 minutos.</li>
+</ul>
+
+<h2>7. Tus derechos</h2>
+<p>Como titular de los datos puedes, de forma gratuita:</p>
+<ul>
+  <li>Conocer, actualizar y rectificar tus datos.</li>
+  <li>Solicitar prueba de la autorización que nos diste.</li>
+  <li>Ser informado sobre el uso que se ha dado a tus datos.</li>
+  <li>Revocar la autorización y/o pedir la supresión de tus datos.</li>
+  <li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC), después de haber
+      agotado el trámite de consulta o reclamo ante el Responsable.</li>
+</ul>
+<p>Puedes actualizar tus datos desde el perfil de la app y eliminar tu cuenta desde Ajustes.</p>
+
+<h2>8. Cómo ejercer tus derechos</h2>
+<p>Escribe a <strong>{{ r.correo }}</strong> desde el correo de tu cuenta, indicando tu solicitud.</p>
+<ul>
+  <li><strong>Consultas:</strong> se responden en un máximo de 10 días hábiles, prorrogables 5 días
+      hábiles más con aviso previo.</li>
+  <li><strong>Reclamos</strong> (corrección, actualización, supresión o incumplimiento): se responden en
+      un máximo de 15 días hábiles, prorrogables 8 días hábiles más con aviso previo. Si el reclamo
+      está incompleto, te pediremos completarlo en los 5 días siguientes.</li>
+</ul>
+
+<h2>9. Seguridad</h2>
+<p>Las comunicaciones viajan cifradas (HTTPS), las contraseñas se almacenan con hash y el acceso a la
+base de datos está restringido. Ningún sistema es infalible: si detectamos un incidente que afecte a
+tus datos, lo informaremos conforme a la ley.</p>
+
+<h2>10. Menores de edad</h2>
+<p>Los menores de 18 años solo pueden crear una cuenta con la autorización de su padre, madre o
+representante legal. Respetamos el interés superior de niñas, niños y adolescentes.</p>
+
+<h2>11. Cambios en esta política</h2>
+<p>Si cambiamos esta política de forma sustancial, lo avisaremos en la app antes de que entre en
+vigor. La fecha de vigencia aparece al inicio de este documento.</p>
+{% endblock %}

@@ -57,3 +57,7 @@ class Alojamiento(InformacionBase):
         db_table = "alojamientos.Alojamiento"
         verbose_name = "Alojamiento"
         verbose_name_plural = "Alojamientos"
+        indexes = [
+        # Home/Explorar: filter(estado=True, es_destacado=True).order_by('-rating_avg')
+            models.Index(fields=['estado', 'es_destacado', '-rating_avg'], name='aloj_destacado_rating_idx'),
+        ]

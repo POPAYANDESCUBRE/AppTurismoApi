@@ -43,6 +43,10 @@ class LugarTuristico(InformacionBase):
         db_table = "lugaresturisticos.LugarTuristico"
         verbose_name = "LugarTuristico"
         verbose_name_plural = "LugaresTuristicos"
+        indexes = [
+        # Home/Explorar: filter(estado=True, es_destacado=True).order_by('-rating_avg')
+            models.Index(fields=['estado', 'es_destacado', '-rating_avg'], name='lugar_destacado_rating_idx'),
+        ]
 
 
 class ImagenLugar(models.Model):

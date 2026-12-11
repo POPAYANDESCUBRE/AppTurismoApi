@@ -1,0 +1,57 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Términos y condiciones{% endblock %}
+{% block contenido %}
+<h1>Términos y condiciones de uso</h1>
+<p class="meta">Popayán Descubre · Vigentes desde: {{ r.vigencia }}</p>
+
+<p>Estos términos regulan el uso de la aplicación Popayán Descubre, ofrecida por {{ r.responsable }}
+({{ r.identificacion }}). Al crear una cuenta o usar la app los aceptas. Si no estás de acuerdo, no la uses.</p>
+
+<h2>1. Qué ofrece la app</h2>
+<p>Información turística de Popayán: lugares, restaurantes, alojamientos, eventos y noticias; mapas;
+favoritos; historial; y reseñas de otros usuarios. La app no vende productos ni cobra pagos. Cuando
+ofrece contactar con un restaurante, alojamiento u organizador (por ejemplo por WhatsApp o
+teléfono), cualquier reserva o compra es un acuerdo directo entre tú y ese tercero.</p>
+
+<h2>2. Exactitud de la información</h2>
+<p>Procuramos que la información (horarios, precios, fechas, direcciones) sea correcta, pero puede
+cambiar sin aviso y proviene en parte de terceros. Confírmala con el establecimiento u organizador
+antes de desplazarte o pagar.</p>
+
+<h2>3. Tu cuenta</h2>
+<ul>
+  <li>Debes dar datos veraces y mantener tu contraseña en secreto; eres responsable de la actividad de tu cuenta.</li>
+  <li>Los menores de 18 años necesitan autorización de su representante legal.</li>
+  <li>Puedes eliminar tu cuenta en cualquier momento desde Ajustes
+      (<a href="{% url 'legal_eliminar_cuenta' %}">más información</a>).</li>
+</ul>
+
+<h2>4. Reseñas y contenido que publicas</h2>
+<p>Eres responsable de lo que publicas. No está permitido publicar contenido falso, ofensivo,
+discriminatorio, ilegal, publicitario, que infrinja derechos de terceros o que incluya datos
+personales de otras personas. Nos concedes una licencia gratuita y no exclusiva para mostrar tus
+reseñas dentro de la app mientras existan. Podemos retirar contenido que incumpla estas normas y
+suspender cuentas que las incumplan reiteradamente.</p>
+
+<h2>5. Uso permitido</h2>
+<p>No intentes acceder sin autorización a sistemas o cuentas ajenas, extraer datos de forma masiva,
+saturar el servicio ni usarlo para fines ilícitos.</p>
+
+<h2>6. Propiedad intelectual</h2>
+<p>La app, su diseño y sus contenidos propios pertenecen a {{ r.responsable }} o a sus licenciantes.
+Las marcas, fotografías e información de terceros pertenecen a sus titulares.</p>
+
+<h2>7. Responsabilidad</h2>
+<p>La app se ofrece "tal cual". En la medida que permita la ley colombiana, no respondemos por daños
+derivados de información de terceros, de interrupciones del servicio o de acuerdos que hagas con
+establecimientos u organizadores. Nada de lo anterior limita los derechos que te reconoce el
+Estatuto del Consumidor (Ley 1480 de 2011).</p>
+
+<h2>8. Datos personales</h2>
+<p>El tratamiento de tus datos se rige por la <a href="{% url 'legal_privacidad' %}">Política de
+tratamiento de datos personales</a>.</p>
+
+<h2>9. Cambios, ley aplicable y contacto</h2>
+<p>Podemos actualizar estos términos y lo avisaremos en la app. Se rigen por las leyes de la
+República de Colombia. Contacto: {{ r.correo }}.</p>
+{% endblock %}

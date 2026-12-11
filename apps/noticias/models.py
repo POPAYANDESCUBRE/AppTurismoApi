@@ -34,3 +34,7 @@ class Noticia(InformacionBase):
         verbose_name = "Noticia"
         verbose_name_plural = "Noticias"
         ordering = ['-publicado_en']
+        indexes = [
+            # Listado y noticias recientes: filter(estado=True).order_by('-publicado_en')
+            models.Index(fields=['estado', '-publicado_en'], name='noticia_estado_pub_idx'),
+        ]

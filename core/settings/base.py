@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'apps.mascota',
     'apps.historial',
     'apps.notificaciones',
+    'apps.legal',
     'drf_spectacular',
     'django_filters',
 ]
@@ -55,6 +56,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    # Comprime respuestas JSON (>200 bytes) si el cliente envía Accept-Encoding: gzip (Ktor/OkHttp lo hacen).
+    # El token CSRF de Django va enmascarado por petición, lo que mitiga BREACH en las páginas del admin.
+    'django.middleware.gzip.GZipMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -148,7 +152,23 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
-    ]
+    ],
+    # Rate limiting. Ojo: la app abre Explore con ~30 peticiones en paralelo,
+    # por eso el límite de usuarios autenticados es holgado.
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '300/hour',
+        'user': '3000/hour',
+        'login': '10/minute',
+        'registro': '5/hour',
+        'recuperar': '5/hour',
+    },
+    # Nº de proxies delante de Django (para obtener la IP real del cliente desde
+    # X-Forwarded-For). None = usar REMOTE_ADDR (desarrollo local sin proxy).
+    'NUM_PROXIES': None,
 }
 
 SPECTACULAR_SETTINGS = {
@@ -167,6 +187,9 @@ SPECTACULAR_SETTINGS = {
         }
     }
 }
+
+# Validez del enlace de recuperación de contraseña (Django usa 3 días por defecto).
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),  

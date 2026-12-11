@@ -1,0 +1,48 @@
+name: Tests
+
+# Se ejecuta en cada push y pull request. No despliega nada.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      # SQLite en memoria (core.settings.test): no hace falta base de datos externa.
+      # Al añadir un módulo de tests nuevo, inclúyelo aquí.
+      - name: Tests
+        run: >
+          python manage.py test
+          core.tests apps.legal.tests apps.usuarios.tests apps.lugaresturisticos.tests
+          apps.eventos.tests apps.historial.tests apps.gestiones.tests
+          --settings=core.settings.test
+
+      # Con la configuración de producción: core.settings.test desactiva las migraciones
+      # y siempre diría "No changes". La conexión a la BD falsa solo produce un aviso.
+      - name: Sin migraciones pendientes
+        env:
+          DJANGO_SECRET_KEY: ci-solo-para-comprobaciones
+          DATABASE_URL: postgres://u:p@127.0.0.1:1/x
+        run: python manage.py makemigrations --check --dry-run --settings=core.settings.railway
+
+      - name: Comprobación de despliegue
+        env:
+          DJANGO_SECRET_KEY: ci-solo-para-comprobaciones-no-es-la-clave-real-0123456789abcdef
+          DATABASE_URL: postgres://u:p@127.0.0.1:1/x
+        run: python manage.py check --deploy --settings=core.settings.railway

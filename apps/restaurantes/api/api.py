@@ -17,6 +17,8 @@ class CategoriaMenuViewset(viewsets.ReadOnlyModelViewSet):
 
 
 class TipoRestauranteViewset(viewsets.ReadOnlyModelViewSet):
+    # Catálogo corto: la app lo consume como lista plana (List<Tipo...>), sin envoltorio paginado
+    pagination_class = None
     """
     ViewSet de solo lectura para tipos de restaurantes
     """
@@ -26,7 +28,8 @@ class TipoRestauranteViewset(viewsets.ReadOnlyModelViewSet):
 
 
 class RestauranteViewset(viewsets.ModelViewSet):
-    queryset = Restaurante.objects.filter(estado=True)
+    # Orden estable: sin él, PostgreSQL puede repetir/saltar elementos entre páginas
+    queryset = Restaurante.objects.filter(estado=True).order_by('-es_destacado', '-rating_avg', 'id')
     serializer_class = RestauranteSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     filterset_fields = ['es_destacado', 'tipo_restaurante']
@@ -75,7 +78,7 @@ class RestauranteViewset(viewsets.ModelViewSet):
         ct = ContentType.objects.get_for_model(Restaurante)
         
         if request.method == 'GET':
-            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=restaurante.id, estado=True)
+            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=restaurante.id, estado=True).order_by('-id')
             page = self.paginate_queryset(valoraciones)
             if page is not None:
                 serializer = ValoracionComentarioSerializer(page, many=True)
@@ -89,13 +92,13 @@ class RestauranteViewset(viewsets.ModelViewSet):
             data['id_entidad'] = restaurante.id
 
             # Si es un "like" (valoracion=5 y sin texto), verificar que no exista otro like del usuario
-            if data.get('valoracion') == 5 and not data.get('texto'):
+            if str(data.get('valoracion')) == '5' and not data.get('texto'):
                 if ValoracionComentario.objects.filter(
                     content_type=ct,
                     object_id=restaurante.id,
                     usuario=request.user,
                     valoracion=5,
-                    texto__isnull=True,
+                    texto='',  # TextField(default='') nunca es NULL: un like se guarda con texto vacío
                     estado=True
                 ).exists():
                     return Response({"detail": "Ya has dado 'Me gusta' a este restaurante."}, status=status.HTTP_400_BAD_REQUEST)
