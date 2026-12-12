@@ -1,10 +1,25 @@
-from django.contrib.auth.models import BaseUserManager 
+from django.contrib.auth.models import BaseUserManager
 from django.utils.crypto import get_random_string
+
+
+def normalizar_correo(correo):
+    """Los correos se guardan y comparan en minúsculas: Ana@x.com y ana@x.com son la misma cuenta.
+
+    (Django solo pasa a minúsculas el dominio. En la práctica ningún proveedor distingue mayúsculas
+    en la parte local, y permitirlo dejaba crear dos cuentas para la misma persona.)
+    """
+    return (correo or '').strip().lower()
+
+
 class PersonalizacionUsuario(BaseUserManager):
+    def get_by_natural_key(self, correo):
+        # Login y recuperación sin distinguir mayúsculas
+        return self.get(correo=normalizar_correo(correo))
+
     def create_user(self, correo, password=None, **kwargs):
         if not correo:
             raise ValueError("Debe proporcionar un correo electronico")
-        correo = self.normalize_email(correo)
+        correo = normalizar_correo(correo)
         user= self.model(correo=correo,**kwargs)
         if password:
             user.set_password(password)

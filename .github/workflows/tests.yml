@@ -30,7 +30,7 @@ jobs:
         run: >
           python manage.py test
           core.tests apps.legal.tests apps.usuarios.tests apps.lugaresturisticos.tests
-          apps.eventos.tests apps.historial.tests apps.gestiones.tests
+          apps.eventos.tests apps.historial.tests apps.gestiones.tests apps.noticias.tests
           --settings=core.settings.test
 
       # Con la configuración de producción: core.settings.test desactiva las migraciones

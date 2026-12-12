@@ -1,8 +1,12 @@
 """Páginas web (no API) de la cuenta: elegir una contraseña nueva desde el enlace del correo."""
+import logging
+
 from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy
 from django.utils import translation
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+from core.logging_estructurado import evento_seguridad
 
 
 class EnEspanol:
@@ -26,6 +30,7 @@ class RestablecerContrasenaView(EnEspanol, auth_views.PasswordResetConfirmView):
         # anterior, sus refresh tokens dejan de valer (los access caducan en 1 h).
         for token in OutstandingToken.objects.filter(user=form.user):
             BlacklistedToken.objects.get_or_create(token=token)
+        evento_seguridad('contrasena_restablecida', nivel=logging.INFO, usuario_id=form.user.pk)
         return response
 
 

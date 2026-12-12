@@ -33,7 +33,11 @@ class LugarTuristicoViewset(viewsets.ModelViewSet):
         return context
 
     def get_permissions(self):
-        if self.action in ['list', 'retrieve', 'imagenes', 'etiquetas', 'valoraciones']:
+        # imagenes/etiquetas aceptan GET y POST: el permiso depende del método, no solo de la
+        # acción (antes cualquier turista con sesión podía añadir imágenes y etiquetas a un lugar).
+        if self.action in ['imagenes', 'etiquetas'] and self.request.method not in permissions.SAFE_METHODS:
+            permission_classes = [permissions.IsAdminUser]
+        elif self.action in ['list', 'retrieve', 'imagenes', 'etiquetas', 'valoraciones']:
             permission_classes = [permissions.IsAuthenticated]
         elif self.action == 'agregar_valoracion':
             permission_classes = [permissions.IsAuthenticated]

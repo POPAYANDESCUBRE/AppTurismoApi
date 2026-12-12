@@ -1,4 +1,4 @@
-from rest_framework import viewsets, permissions, status
+from rest_framework import mixins, viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
@@ -6,7 +6,10 @@ from apps.notificaciones.models import Notificacion, PreferenciaNotificacion
 from .serializers import NotificacionSerializer, PreferenciaNotificacionSerializer
 
 
-class NotificacionViewset(viewsets.ModelViewSet):
+class NotificacionViewset(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.DestroyModelMixin,
+                          viewsets.GenericViewSet):
+    """Las notificaciones las genera el sistema: el usuario solo las lee, las marca y las borra.
+    (Antes POST/PUT estaban abiertos: crear una respondía 500 porque faltaba el usuario.)"""
     serializer_class = NotificacionSerializer
     permission_classes = [permissions.IsAuthenticated]
 

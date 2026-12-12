@@ -54,6 +54,8 @@ INSTALLED_APPS = [
 
 
 MIDDLEWARE = [
+    # Id de petición + una línea de log por petición (core/logging_estructurado.py). Debe ir el primero.
+    'core.logging_estructurado.RequestLogMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     # Comprime respuestas JSON (>200 bytes) si el cliente envía Accept-Encoding: gzip (Ktor/OkHttp lo hacen).
@@ -98,6 +100,9 @@ WSGI_APPLICATION = 'core.wsgi.application'
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        # Por defecto mira username/first_name/last_name/email, que este modelo no tiene:
+        # sin esto no comparaba nada.
+        'OPTIONS': {'user_attributes': ('correo', 'nombre', 'apellido', 'identificacion')},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
@@ -213,3 +218,20 @@ CSRF_TRUSTED_ORIGINS = [
     "https://appturismo-backend-414542781310.us-central1.run.app",
 ]
 
+
+# Cookies (checklist #49; descritas en /legal/cookies/, que lee estos valores).
+# La API usa JWT y no pone cookies: solo las ponen el panel admin, /api/docs/ y la página web de
+# restablecer contraseña. Las dos son técnicas (no hay analítica ni publicidad).
+# - sessionid: 8 h en vez de las 2 semanas por defecto. El enlace de recuperación caduca en 1 h y
+#   una sesión del admin no necesita sobrevivir a la jornada.
+# - csrftoken: dura hasta cerrar el navegador (por defecto, 1 año).
+SESSION_COOKIE_AGE = 8 * 60 * 60
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_AGE = None
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+# Logs estructurados (checklist #30): texto en local; railway.py usa JSON (LOG_FORMAT).
+from core.logging_estructurado import configuracion_logging  # noqa: E402
+
+LOGGING = configuracion_logging(os.environ.get('LOG_FORMAT', 'texto'), os.environ.get('LOG_LEVEL', 'INFO'))

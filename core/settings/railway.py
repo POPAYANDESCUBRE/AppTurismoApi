@@ -86,27 +86,9 @@ STATIC_ROOT = os.path.join(BASE_DIR.parent, 'staticfiles')
 MEDIA_ROOT = os.path.join(BASE_DIR.parent, 'media')
 MEDIA_URL = '/media/'
 
-# Logging para Railway
-LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'handlers': {
-        'console': {
-            'class': 'logging.StreamHandler',
-        },
-    },
-    'root': {
-        'handlers': ['console'],
-        'level': 'INFO',
-    },
-    'loggers': {
-        'django': {
-            'handlers': ['console'],
-            'level': 'INFO',
-            'propagate': False,
-        },
-    },
-}
+# Logs estructurados en JSON: una línea por evento, filtrable en el visor de Railway
+# (p. ej. @logger:seguridad o @codigo:500). Ver core/logging_estructurado.py.
+LOGGING = configuracion_logging(os.environ.get('LOG_FORMAT', 'json'), os.environ.get('LOG_LEVEL', 'INFO'))
 
 # Railway termina TLS en su proxy y reenvia por HTTP interno con este header;
 # sin esto, request.is_secure() siempre es False y SECURE_SSL_REDIRECT causa
@@ -146,3 +128,15 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'we
 from core.observability import init_sentry  # noqa: E402
 
 init_sentry()
+
+
+# /api/docs/ (esquema OpenAPI + Swagger) solo para el equipo: describe toda la API y Swagger carga
+# su JavaScript desde un CDN externo. Se entra con la sesión del panel admin (/admin/).
+SPECTACULAR_SETTINGS = {
+    **SPECTACULAR_SETTINGS,
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.IsAdminUser'],
+    'SERVE_AUTHENTICATION': [
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
+}

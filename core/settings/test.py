@@ -40,3 +40,9 @@ PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']  # tests m�
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 
 TEST_RUNNER = 'core.test_runner.SqliteTestRunner'
+
+# Los tests generan cientos de líneas INFO/WARNING (una por petición, logins fallidos…).
+# Los tests que comprueban logs usan assertLogs, que no depende de este nivel.
+from core.logging_estructurado import configuracion_logging  # noqa: E402
+
+LOGGING = configuracion_logging('texto', 'ERROR')

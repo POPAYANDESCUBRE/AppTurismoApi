@@ -1,4 +1,7 @@
 from apps.usuarios.models import Idioma, Nacionalidad, TipoDeCuenta, TipoDocumento, Usuario
+import datetime
+
+from django.contrib.auth import password_validation
 from rest_framework import serializers
 
 class IdiomaSerializer(serializers.ModelSerializer):
@@ -31,6 +34,9 @@ class TipoDocumentoSerializer(serializers.ModelSerializer):
 
 class UsuarioSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
+    # Obligatoria para cambiar la contraseña o el correo desde /me/: un access token robado
+    # (válido 1 h) no debe bastar para quedarse la cuenta para siempre.
+    password_actual = serializers.CharField(write_only=True, required=False)
     tipo_documento = serializers.PrimaryKeyRelatedField(
         queryset=TipoDocumento.objects.all() ,
         required=False,
@@ -50,7 +56,7 @@ class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['id', 'tipo_de_cuenta', 'tipo_documento', 'identificacion', 'correo', 'password', 'nombre', 'apellido', 'fecha_nacimiento', 'idioma', 'nacionalidad', 'avatar_url', 'fecha_creacion', 'fecha_actualizacion', 'is_active',
-                  'politica_aceptada_en', 'politica_version']
+                  'politica_aceptada_en', 'politica_version', 'password_actual']
         read_only_fields = ('tipo_de_cuenta', 'fecha_creacion', 'fecha_actualizacion', 'is_active',
                             'politica_aceptada_en', 'politica_version')
         extra_kwargs = {
@@ -59,7 +65,43 @@ class UsuarioSerializer(serializers.ModelSerializer):
             'apellido': {'required': False}
         }
         
+    def validate_password(self, value):
+        # AUTH_PASSWORD_VALIDATORS (longitud, contraseñas comunes, solo números, parecida al correo)
+        # solo los aplican los formularios de Django; DRF no: el registro aceptaba "1".
+        candidato = self.instance or Usuario(correo=self.initial_data.get('correo', ''))
+        password_validation.validate_password(value, candidato)
+        return value
+
+    def validate_correo(self, value):
+        from apps.usuarios.managers import normalizar_correo
+        value = normalizar_correo(value)
+        otros = Usuario.objects.filter(correo__iexact=value)
+        if self.instance is not None:
+            otros = otros.exclude(pk=self.instance.pk)
+        if otros.exists():
+            # Misma clave "correo" que el error de unicidad de DRF: la app lo traduce igual
+            raise serializers.ValidationError('Ya existe una cuenta con este correo.')
+        return value
+
+    def validate_fecha_nacimiento(self, value):
+        if value and not (datetime.date(1900, 1, 1) <= value <= datetime.date.today()):
+            raise serializers.ValidationError('Fecha de nacimiento no válida.')
+        return value
+
+    def validate(self, data):
+        data = super().validate(data)
+        if self.instance is not None:
+            cambia_correo = 'correo' in data and data['correo'] != self.instance.correo
+            if 'password' in data or cambia_correo:
+                actual = data.get('password_actual') or ''
+                if not self.instance.check_password(actual):
+                    raise serializers.ValidationError(
+                        {'password_actual': 'Escribe tu contraseña actual para cambiar la contraseña o el correo.'})
+        data.pop('password_actual', None)
+        return data
+
     def create(self, validated_data):
+        validated_data.pop('password_actual', None)
         return Usuario.objects.create_user(**validated_data)
 
     def update(self, instance, validated_data):
@@ -69,6 +111,11 @@ class UsuarioSerializer(serializers.ModelSerializer):
         if password:
             instance.set_password(password)
         instance.save()
+        if password:
+            # Como al restablecerla: las demás sesiones abiertas dejan de valer
+            from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+            for token in OutstandingToken.objects.filter(user=instance):
+                BlacklistedToken.objects.get_or_create(token=token)
         return instance
 
 

@@ -4,7 +4,7 @@ from unittest import mock
 from django.core.checks import run_checks
 from django.test import TestCase
 
-PAGINAS = ['/legal/privacidad/', '/legal/terminos/', '/legal/eliminar-cuenta/']
+PAGINAS = ['/legal/privacidad/', '/legal/terminos/', '/legal/cookies/', '/legal/eliminar-cuenta/']
 DATOS = {
     'LEGAL_RESPONSABLE': 'Empresa de Prueba S.A.S.', 'LEGAL_IDENTIFICACION': 'NIT 900.000.000-0',
     'LEGAL_CORREO': 'datos@prueba.example', 'LEGAL_DIRECCION': 'Calle 1 # 2-3', 'LEGAL_CIUDAD': 'Popayán',
@@ -42,3 +42,49 @@ class PaginasLegalesTests(TestCase):
     def test_check_deploy_sin_aviso_con_datos(self):
         ids = [m.id for m in run_checks(include_deployment_checks=True)]
         self.assertNotIn('legal.W001', ids)
+
+
+class PoliticaCookiesTests(TestCase):
+    """Checklist #49: la política de cookies describe exactamente lo que hace el servidor."""
+
+    def _usuario(self, **extra):
+        from apps.usuarios.models import Usuario
+        u = Usuario.objects.create(correo='cookies@example.com', **extra)
+        u.set_password('Segura123!')
+        u.save()
+        return u
+
+    def test_paginas_legales_y_health_no_ponen_cookies(self):
+        for url in PAGINAS + ['/health/']:
+            with self.subTest(url=url):
+                self.assertEqual(dict(self.client.get(url).cookies), {})
+
+    def test_la_politica_lista_las_cookies_y_duraciones_reales(self):
+        from django.conf import settings
+        resp = self.client.get('/legal/cookies/')
+        self.assertContains(resp, f'<code>{settings.SESSION_COOKIE_NAME}</code>')
+        self.assertContains(resp, f'<code>{settings.CSRF_COOKIE_NAME}</code>')
+        self.assertContains(resp, f'{settings.SESSION_COOKIE_AGE // 3600} horas como máximo')
+        self.assertContains(resp, 'Hasta que cierras el navegador')
+        self.assertContains(self.client.get('/legal/privacidad/'), '/legal/cookies/')
+
+    def test_enlace_de_recuperacion_sesion_corta_y_httponly(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+        u = self._usuario()
+        url = f'/cuenta/restablecer/{urlsafe_base64_encode(force_bytes(u.pk))}/{default_token_generator.make_token(u)}/'
+        cookie = self.client.get(url).cookies['sessionid']
+        self.assertEqual(int(cookie['max-age']), 8 * 3600)
+        self.assertTrue(cookie['httponly'])
+        self.assertEqual(cookie['samesite'], 'Lax')
+
+    def test_admin_solo_pone_cookies_tecnicas_y_csrf_de_sesion(self):
+        self._usuario(is_staff=True, is_superuser=True)
+        self.client.get('/admin/login/')
+        csrf = self.client.cookies['csrftoken']
+        self.assertEqual(csrf['max-age'], '')  # cookie de sesión del navegador
+        resp = self.client.post('/admin/login/?next=/admin/', {
+            'username': 'cookies@example.com', 'password': 'Segura123!', 'csrfmiddlewaretoken': csrf.value})
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(set(self.client.cookies), {'csrftoken', 'sessionid'})

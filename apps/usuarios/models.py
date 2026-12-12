@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
-from .managers import PersonalizacionUsuario
+from django.db.models.functions import Lower
+from .managers import PersonalizacionUsuario, normalizar_correo
 
 
 class BaseManager(models.Manager):
@@ -104,7 +105,16 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return self.correo
 
+    def save(self, *args, **kwargs):
+        # También cubre el panel admin y cualquier creación directa
+        self.correo = normalizar_correo(self.correo)
+        super().save(*args, **kwargs)
+
     class Meta:
         db_table = "usuarios.Usuario"
         verbose_name = "Usuario"
         verbose_name_plural = "Usuarios"
+        constraints = [
+            # Segunda barrera en la base de datos, por si algo guarda sin pasar por save()
+            models.UniqueConstraint(Lower('correo'), name='usuario_correo_unico_sin_mayusculas'),
+        ]

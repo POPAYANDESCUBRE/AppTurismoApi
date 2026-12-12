@@ -15,6 +15,7 @@ Seguridad:
   nadie pueda inundar de correos el buzón de otra persona.
 """
 import hashlib
+import logging
 
 from django.contrib.auth.forms import PasswordResetForm
 from django.core.cache import cache
@@ -24,6 +25,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.usuarios.api.throttles import RecuperarContrasenaRateThrottle
+from core.logging_estructurado import evento_seguridad, huella_cuenta
 
 MENSAJE = ('Si el correo está registrado, recibirás un enlace para crear una contraseña nueva. '
            'Revisa también la carpeta de spam.')
@@ -59,7 +61,10 @@ class ForgotPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         correo = serializer.validated_data['correo']
 
-        if _cupo_disponible(correo):
+        if not _cupo_disponible(correo):
+            evento_seguridad('recuperacion_limite_cuenta', cuenta=huella_cuenta(correo))
+        else:
+            evento_seguridad('recuperacion_solicitada', nivel=logging.INFO, cuenta=huella_cuenta(correo))
             form = PasswordResetForm(data={'email': correo})
             if form.is_valid():
                 # Solo envía si hay un usuario activo con ese correo y contraseña utilizable.

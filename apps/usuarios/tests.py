@@ -291,3 +291,81 @@ class RecuperarContrasenaTests(APITestCase):
         resp = self.client.get('/cuenta/restablecer/MQ/abc-123/', follow=True)
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(resp.context['validlink'])
+
+
+class CorreoSinMayusculasTests(APITestCase):
+    """Ana@x.com y ana@x.com son la misma cuenta (antes se podían registrar las dos)."""
+
+    def setUp(self):
+        cache.clear()
+
+    def _registrar(self, correo):
+        return self.client.post(REGISTRO_URL, {'correo': correo, 'password': 'Popayan-Segura-2027',
+                                               'acepta_politica': True}, format='json')
+
+    def test_registro_guarda_en_minusculas_y_rechaza_la_variante(self):
+        self.assertEqual(self._registrar('  Ana@Example.COM ').status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Usuario.objects.filter(correo='ana@example.com').exists())
+        repetido = self._registrar('ana@example.com')
+        self.assertEqual(repetido.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('correo', repetido.data)  # la app lo traduce a "correo ya registrado"
+        self.assertEqual(Usuario.objects.count(), 1)
+
+    def test_login_sin_distinguir_mayusculas(self):
+        self._registrar('ana@example.com')
+        resp = self.client.post(LOGIN_URL, {'correo': 'ANA@Example.com', 'password': 'Popayan-Segura-2027'},
+                                format='json')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIn('access', resp.data)
+
+    def test_cambiar_correo_a_uno_ocupado_con_otras_mayusculas_es_400(self):
+        self._registrar('ana@example.com')
+        luis = Usuario.objects.create(correo='luis@example.com')
+        luis.set_password('Popayan-Segura-2027')
+        luis.save()
+        self.client.force_authenticate(luis)
+        resp = self.client.patch('/api/v1/me/', {'correo': 'ANA@example.com',
+                                                  'password_actual': 'Popayan-Segura-2027'}, format='json')
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('correo', resp.data)
+
+    def test_mismo_correo_con_otras_mayusculas_no_pide_contrasena(self):
+        usuario = Usuario.objects.create(correo='Ana@Example.com')
+        self.assertEqual(usuario.correo, 'ana@example.com')  # save() normaliza (también el admin)
+        self.client.force_authenticate(usuario)
+        resp = self.client.patch('/api/v1/me/', {'correo': 'ANA@example.com', 'nombre': 'Ana'}, format='json')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+    def test_la_base_de_datos_rechaza_duplicados_que_esquiven_save(self):
+        from django.db import IntegrityError, transaction
+        Usuario.objects.create(correo='ana@example.com')
+        otro = Usuario.objects.create(correo='otra@example.com')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Usuario.objects.filter(pk=otro.pk).update(correo='ANA@example.com')
+
+
+class MigracionCorreosTests(APITestCase):
+    """Migración 0005: los tests no ejecutan migraciones, así que se prueba su función."""
+
+    def _migracion(self):
+        import importlib
+        return importlib.import_module('apps.usuarios.migrations.0005_correo_sin_mayusculas')
+
+    def test_normaliza_los_correos_existentes(self):
+        from django.apps import apps
+        u = Usuario.objects.create(correo='x@example.com')
+        Usuario.objects.filter(pk=u.pk).update(correo='Mixto@Example.COM')  # dato antiguo
+        self._migracion().normalizar_correos(apps, None)
+        u.refresh_from_db()
+        self.assertEqual(u.correo, 'mixto@example.com')
+
+    def test_se_detiene_si_hay_cuentas_que_solo_difieren_en_mayusculas(self):
+        from unittest import mock
+        modelo = mock.Mock()
+        modelo.objects.values_list.return_value = [(1, 'Ana@x.com'), (2, 'ana@x.com'), (3, 'luis@x.com')]
+        apps_falsas = mock.Mock(get_model=mock.Mock(return_value=modelo))
+        with self.assertRaises(RuntimeError) as error:
+            self._migracion().normalizar_correos(apps_falsas, None)
+        self.assertIn('[1, 2]', str(error.exception))
+        self.assertNotIn('ana@x.com', str(error.exception).lower())  # ids, nunca correos
+        modelo.objects.filter.assert_not_called()  # no toca nada

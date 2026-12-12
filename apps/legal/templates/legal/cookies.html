@@ -1,0 +1,50 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Política de cookies{% endblock %}
+{% block contenido %}
+<h1>Política de cookies</h1>
+<p class="meta">Popayán Descubre · Vigente desde: {{ r.vigencia }}</p>
+
+<p>Una cookie es un pequeño archivo que un sitio web guarda en tu navegador. Esta página explica qué
+cookies usa Popayán Descubre. Complementa la <a href="{% url 'legal_privacidad' %}">política de
+tratamiento de datos personales</a>.</p>
+
+<h2>1. La app no usa cookies</h2>
+<p>La aplicación móvil no guarda cookies. Para mantener tu sesión usa un token que se guarda cifrado
+en tu teléfono y que se borra al cerrar sesión o eliminar la cuenta.</p>
+
+<h2>2. Páginas web que usan cookies</h2>
+<p>Las páginas legales (esta, la política de privacidad, los términos y la de eliminar cuenta) no
+usan ninguna cookie. Solo usan cookies estas páginas web:</p>
+<ul>
+  <li>La página para <strong>crear una contraseña nueva</strong>, a la que llegas desde el enlace del
+      correo de recuperación.</li>
+  <li>El <strong>panel de administración</strong> y la documentación técnica de la API, que usa
+      únicamente el equipo de Popayán Descubre.</li>
+</ul>
+
+<h2>3. Qué cookies son</h2>
+<p>Todas son <strong>técnicas</strong>: sin ellas esas páginas no pueden funcionar de forma segura.
+No usamos cookies de analítica, de publicidad ni de redes sociales, ni cookies de terceros.</p>
+<table>
+  <tr><th>Cookie</th><th>Para qué sirve</th><th>Duración</th></tr>
+  <tr><td><code>{{ cookies.csrf }}</code></td>
+      <td>Protege los formularios contra envíos falsificados desde otros sitios (ataques CSRF).
+          No contiene datos personales.</td>
+      <td>{% if cookies.csrf_hasta_cerrar %}Hasta que cierras el navegador{% else %}Persistente{% endif %}</td></tr>
+  <tr><td><code>{{ cookies.sesion }}</code></td>
+      <td>Mantiene la sesión: recuerda que el enlace de recuperación ya se comprobó mientras eliges
+          la contraseña nueva, o que un administrador inició sesión en el panel. Contiene solo un
+          identificador aleatorio; los datos de la sesión se guardan en el servidor. No es
+          accesible desde JavaScript.</td>
+      <td>{{ cookies.sesion_horas }} horas como máximo</td></tr>
+</table>
+
+<h2>4. Base legal y cómo controlarlas</h2>
+<p>Al ser imprescindibles para el servicio que pides (restablecer tu contraseña o administrar el
+contenido), estas cookies no requieren un consentimiento aparte. Puedes borrarlas o bloquearlas
+desde la configuración de tu navegador, pero entonces esas páginas no funcionarán.</p>
+
+<h2>5. Cambios y contacto</h2>
+<p>Si empezamos a usar otras cookies, actualizaremos esta página antes. Para cualquier duda escribe a
+<strong>{{ r.correo }}</strong>.</p>
+{% endblock %}
