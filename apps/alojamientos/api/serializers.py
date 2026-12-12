@@ -26,7 +26,7 @@ class AlojamientoSerializer(serializers.ModelSerializer):
         model = Alojamiento
         fields = [
             'id', 'nombre', 'descripcion', 'direccion', 'latitud', 'longitud',
-            'imagen', 'hora_apertura', 'hora_cierre', 'tipo_alojamiento', 'tipo_habitacion',
+            'imagen', 'imagen_miniatura', 'hora_apertura', 'hora_cierre', 'tipo_alojamiento', 'tipo_habitacion',
             'precio', 'capacidad_personas', 'telefono', 'sitio_web',
             'rating_avg', 'rating_count', 'promedio_valoracion', 'es_destacado', 'is_favorito',
             'fecha_creacion', 'fecha_actualizacion', 'estado',

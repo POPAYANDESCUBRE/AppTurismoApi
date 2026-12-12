@@ -1,4 +1,5 @@
 from django.db import models
+from core.imagenes import ImagenOptimizadaMixin
 from django.contrib.contenttypes.fields import GenericRelation
 from apps.usuarios.models import InformacionBase
 
@@ -27,13 +28,15 @@ class TipoHabitacion(InformacionBase):
         verbose_name_plural = "TiposHabitaciones"
 
 
-class Alojamiento(InformacionBase):
+class Alojamiento(ImagenOptimizadaMixin, InformacionBase):
     nombre = models.CharField(max_length=100, unique=True)
     descripcion = models.TextField()
     direccion = models.CharField(max_length=200)
     latitud = models.FloatField()
     longitud = models.FloatField()
     imagen = models.ImageField(upload_to='media/imagenes/alojamientos', null=True, blank=True)
+    # Generada al guardar (core/imagenes.py): la usan las listas y tarjetas de la app
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/alojamientos/miniaturas', null=True, blank=True, editable=False)
     hora_apertura = models.TimeField(null=True, blank=True)
     hora_cierre = models.TimeField(null=True, blank=True)
     tipo_alojamiento = models.ForeignKey(TipoAlojamiento, on_delete=models.SET_NULL, null=True, blank=True)

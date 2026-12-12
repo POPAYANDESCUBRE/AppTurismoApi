@@ -33,7 +33,7 @@ class LugarTuristicoSerializer(serializers.ModelSerializer):
         model = LugarTuristico
         fields = [
             'id', 'nombre', 'descripcion', 'tipo', 'latitud', 'longitud',
-            'imagen', 'direccion', 'hora_apertura', 'hora_cierre', 'telefono',
+            'imagen', 'imagen_miniatura', 'direccion', 'hora_apertura', 'hora_cierre', 'telefono',
             'sitio_web', 'precio_entrada', 'is_favorito', 'promedio_valoracion',
             'rating_count',
         ]

@@ -1,4 +1,5 @@
 from django.db import models
+from core.imagenes import ImagenOptimizadaMixin
 from django.contrib.contenttypes.fields import GenericRelation
 from apps.usuarios.models import InformacionBase
 
@@ -15,13 +16,15 @@ class TipoEvento(InformacionBase):
         verbose_name_plural = "TiposEventos"
 
 
-class Evento(InformacionBase):
+class Evento(ImagenOptimizadaMixin, InformacionBase):
     nombre = models.CharField(max_length=100, unique=True)
     descripcion = models.TextField()
     direccion = models.CharField(max_length=200)
     latitud = models.FloatField()
     longitud = models.FloatField()
     imagen = models.ImageField(upload_to='media/imagenes/eventos', null=True, blank=True)
+    # Generada al guardar (core/imagenes.py): la usan las listas y tarjetas de la app
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/eventos/miniaturas', null=True, blank=True, editable=False)
     fecha_inicio = models.DateTimeField()
     fecha_fin = models.DateTimeField()
     hora_apertura = models.TimeField(null=True, blank=True)

@@ -1,4 +1,5 @@
 from django.db import models
+from core.imagenes import ImagenOptimizadaMixin
 from django.contrib.contenttypes.fields import GenericRelation
 from apps.usuarios.models import InformacionBase
 
@@ -28,7 +29,7 @@ class TipoRestaurante(InformacionBase):
         ordering = ['nombre']
 
 
-class Restaurante(InformacionBase):
+class Restaurante(ImagenOptimizadaMixin, InformacionBase):
     nombre = models.CharField(max_length=100, unique=True)
     tipo_restaurante = models.ForeignKey(
         TipoRestaurante,
@@ -42,6 +43,8 @@ class Restaurante(InformacionBase):
     latitud = models.FloatField()
     longitud = models.FloatField()
     imagen = models.ImageField(upload_to='media/imagenes/restaurantes', null=True, blank=True)
+    # Generada al guardar (core/imagenes.py): la usan las listas y tarjetas de la app
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/restaurantes/miniaturas', null=True, blank=True, editable=False)
     hora_apertura = models.TimeField(null=True, blank=True)
     hora_cierre = models.TimeField(null=True, blank=True)
     telefono = models.CharField(max_length=20, blank=True, default='')
@@ -69,7 +72,7 @@ class Restaurante(InformacionBase):
         ]
 
 
-class Plato(InformacionBase):
+class Plato(ImagenOptimizadaMixin, InformacionBase):
     restaurante = models.ForeignKey(Restaurante, on_delete=models.CASCADE, related_name='platos')
     categoria = models.ForeignKey(CategoriaMenu, on_delete=models.SET_NULL, null=True, blank=True, related_name='platos')
     nombre = models.CharField(max_length=100)
@@ -77,6 +80,8 @@ class Plato(InformacionBase):
     precio = models.DecimalField(max_digits=8, decimal_places=2)
     disponible = models.BooleanField(default=True)
     imagen = models.ImageField(upload_to='media/imagenes/platos', null=True, blank=True)
+    # Generada al guardar (core/imagenes.py): la usan las listas y tarjetas de la app
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/platos/miniaturas', null=True, blank=True, editable=False)
 
     def __str__(self):
         return f"{self.restaurante.nombre} — {self.nombre}"

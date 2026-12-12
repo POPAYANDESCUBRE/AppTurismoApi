@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
+from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from .views import health_check
@@ -32,3 +33,9 @@ urlpatterns = [
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/docs/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 ]
+
+# Imágenes subidas desde el admin (ImageField con upload_to='media/imagenes/...', guardadas en
+# <repo>/media/). Solo en desarrollo: `static()` no añade nada con DEBUG=False. En producción hay
+# que servirlas desde un almacenamiento propio (pendiente de decidir antes del despliegue: el disco
+# de Railway se borra en cada despliegue).
+urlpatterns += static('/media/', document_root=settings.BASE_DIR.parent / 'media')

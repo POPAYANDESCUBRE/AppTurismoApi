@@ -37,7 +37,8 @@ class LugarTuristicoViewset(viewsets.ModelViewSet):
         # acción (antes cualquier turista con sesión podía añadir imágenes y etiquetas a un lugar).
         if self.action in ['imagenes', 'etiquetas'] and self.request.method not in permissions.SAFE_METHODS:
             permission_classes = [permissions.IsAdminUser]
-        elif self.action in ['list', 'retrieve', 'imagenes', 'etiquetas', 'valoraciones']:
+        # lugares_cercanos faltaba en esta lista: un turista recibía 403 y la sección nunca se veía
+        elif self.action in ['list', 'retrieve', 'imagenes', 'etiquetas', 'valoraciones', 'lugares_cercanos']:
             permission_classes = [permissions.IsAuthenticated]
         elif self.action == 'agregar_valoracion':
             permission_classes = [permissions.IsAuthenticated]
@@ -160,7 +161,11 @@ class LugarTuristicoViewset(viewsets.ModelViewSet):
                     'nombre': lugar.nombre,
                     
                     'distancia_km': round(distancia, 1),
-                    'imagen': lugar.imagen.url if lugar.imagen else None,
+                    # URL absoluta, como en los serializers: con la ruta relativa ("/media/...")
+                    # la app no podía cargar la imagen
+                    'imagen': request.build_absolute_uri(lugar.imagen.url) if lugar.imagen else None,
+                    'imagen_miniatura': (request.build_absolute_uri(lugar.imagen_miniatura.url)
+                                         if lugar.imagen_miniatura else None),
                     
                     'latitud': lugar.latitud,
                     'longitud': lugar.longitud,

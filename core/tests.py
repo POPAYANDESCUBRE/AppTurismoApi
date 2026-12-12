@@ -324,3 +324,189 @@ class DocsSoloEquipoEnProduccionTests(SimpleTestCase):
             railway = importlib.import_module('core.settings.railway')
         self.assertEqual(railway.SPECTACULAR_SETTINGS['SERVE_PERMISSIONS'], ['rest_framework.permissions.IsAdminUser'])
         self.assertEqual(railway.SPECTACULAR_SETTINGS['TITLE'], 'AppTurismo API')
+
+
+class ImagenesEnDesarrolloTests(SimpleTestCase):
+    """Las imágenes de media/ se sirven en local (DEBUG=True) y nunca desde Django en producción."""
+
+    def _urls(self, debug):
+        import importlib
+        from django.test import override_settings
+        from django.urls import clear_url_caches
+        import core.urls
+        with override_settings(DEBUG=debug):
+            importlib.reload(core.urls)
+        clear_url_caches()
+        return core.urls
+
+    def tearDown(self):
+        self._urls(False)
+
+    def test_en_local_se_sirve_una_imagen_real_del_repo(self):
+        from django.conf import settings
+        from django.test import override_settings
+        imagen = next((settings.BASE_DIR.parent / 'media' / 'imagenes').rglob('*.jpg'))
+        url = '/media/' + imagen.relative_to(settings.BASE_DIR.parent / 'media').as_posix()
+        self._urls(True)
+        with override_settings(DEBUG=True):
+            resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp['Content-Type'], 'image/jpeg')
+
+    def test_en_produccion_django_no_sirve_media(self):
+        from django.conf import settings
+        imagen = next((settings.BASE_DIR.parent / 'media' / 'imagenes').rglob('*.jpg'))
+        url = '/media/' + imagen.relative_to(settings.BASE_DIR.parent / 'media').as_posix()
+        self._urls(False)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_no_permite_salir_de_media(self):
+        from django.test import override_settings
+        self._urls(True)
+        with override_settings(DEBUG=True):
+            # 404 o 400 (SuspiciousFileOperation): lo importante es que nunca devuelva el archivo
+            for url in ('/media/../manage.py', '/media/%2e%2e/manage.py', '/media/..%2fcore/settings/base.py'):
+                self.assertIn(self.client.get(url).status_code, (400, 404), url)
+
+
+class ImagenesOptimizadasTests(TestCase):
+    """#16/#18: al subir, la imagen se reduce, pierde el EXIF (puede llevar GPS) y genera miniatura."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        from django.test import override_settings
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        ajuste = override_settings(MEDIA_ROOT=self.media)
+        ajuste.enable()
+        self.addCleanup(ajuste.disable)
+
+    @staticmethod
+    def _jpeg(ancho, alto, exif_gps=False, orientacion=None):
+        import io
+        from PIL import Image
+        imagen = Image.new('RGB', (ancho, alto), (200, 120, 40))
+        exif = Image.Exif()
+        if exif_gps:
+            exif[0x8825] = {2: (2.0, 26.0, 30.0), 4: (76.0, 36.0, 22.0)}  # GPSInfo (Popayán)
+            exif[0x010F] = 'CamaraDePrueba'  # Make
+        if orientacion:
+            exif[0x0112] = orientacion
+        salida = io.BytesIO()
+        imagen.save(salida, format='JPEG', exif=exif)
+        return salida.getvalue()
+
+    def _lugar(self, contenido, nombre='foto.jpg'):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.lugaresturisticos.models import LugarTuristico
+        lugar = LugarTuristico(nombre=f'L{LugarTuristico.objects.count()}', descripcion='d', direccion='x',
+                               latitud=2.44, longitud=-76.6)
+        lugar.imagen = SimpleUploadedFile(nombre, contenido, content_type='image/jpeg')
+        lugar.save()
+        return lugar
+
+    def test_reduce_quita_exif_y_genera_miniatura(self):
+        from PIL import Image
+        lugar = self._lugar(self._jpeg(5000, 2813, exif_gps=True))
+        with Image.open(lugar.imagen.path) as normal, Image.open(lugar.imagen_miniatura.path) as mini:
+            self.assertEqual(normal.size, (1600, 900))
+            self.assertEqual(max(mini.size), 640)
+            self.assertEqual(normal.format, 'JPEG')
+            for img in (normal, mini):
+                exif = img.getexif()
+                self.assertNotIn(0x8825, exif)  # sin GPS
+                self.assertNotIn(0x010F, exif)  # sin cámara
+        self.assertIn('/miniaturas/', lugar.imagen_miniatura.name)
+
+    def test_aplica_la_orientacion_del_exif(self):
+        from PIL import Image
+        lugar = self._lugar(self._jpeg(800, 400, orientacion=6))  # 6 = girar 90°
+        with Image.open(lugar.imagen.path) as normal:
+            self.assertEqual(normal.size, (400, 800))
+
+    def test_no_amplia_imagenes_pequenas(self):
+        from PIL import Image
+        lugar = self._lugar(self._jpeg(300, 200))
+        with Image.open(lugar.imagen.path) as normal, Image.open(lugar.imagen_miniatura.path) as mini:
+            self.assertEqual(normal.size, (300, 200))
+            self.assertEqual(mini.size, (300, 200))
+
+    def test_png_con_transparencia_sigue_siendo_png(self):
+        import io
+        from PIL import Image
+        salida = io.BytesIO()
+        Image.new('RGBA', (2000, 1000), (0, 0, 0, 0)).save(salida, format='PNG')
+        lugar = self._lugar(salida.getvalue(), 'logo.png')
+        with Image.open(lugar.imagen.path) as normal:
+            self.assertEqual((normal.format, normal.mode), ('PNG', 'RGBA'))
+            self.assertEqual(normal.size, (1600, 800))
+
+    def test_archivo_corrupto_no_impide_guardar(self):
+        lugar = self._lugar(b'esto no es una imagen')
+        self.assertTrue(lugar.pk)
+        self.assertFalse(lugar.imagen_miniatura)
+
+    def test_recalcular_rating_no_regenera_la_miniatura(self):
+        lugar = self._lugar(self._jpeg(1000, 800))
+        mini = lugar.imagen_miniatura.name
+        lugar.rating_avg = 4.5
+        lugar.save(update_fields=['rating_avg'])
+        lugar.refresh_from_db()
+        self.assertEqual(lugar.imagen_miniatura.name, mini)
+
+    def test_la_api_devuelve_la_miniatura(self):
+        from rest_framework.test import APIClient
+        from apps.usuarios.models import Usuario
+        lugar = self._lugar(self._jpeg(2000, 1000))
+        api = APIClient()
+        api.force_authenticate(Usuario.objects.create(correo='img@example.com'))
+        datos = api.get(f'/api/v1/lugares/{lugar.id}/').data
+        self.assertTrue(datos['imagen_miniatura'].startswith('http://testserver/'))
+        self.assertIn('_mini', datos['imagen_miniatura'])
+        self.assertTrue(datos['imagen'].startswith('http://testserver/'))
+        resp = api.patch(f'/api/v1/lugares/{lugar.id}/', {'imagen_miniatura': 'x'}, format='json')
+        self.assertEqual(resp.status_code, 403)  # turista: no puede editar (y el campo es de solo lectura)
+
+    def test_comando_genera_miniaturas_que_faltan_y_reduce_originales(self):
+        import io
+        import os
+        from django.core.files.base import ContentFile
+        from django.core.management import call_command
+        from PIL import Image
+        from apps.lugaresturisticos.models import LugarTuristico
+        # Dato antiguo: imagen guardada sin pasar por el procesado
+        lugar = LugarTuristico.objects.create(nombre='Antiguo', descripcion='d', direccion='x', latitud=2.4, longitud=-76.6)
+        lugar.imagen.save('antigua.jpg', ContentFile(self._jpeg(3000, 2000, exif_gps=True)), save=False)
+        LugarTuristico.objects.filter(pk=lugar.pk).update(imagen=lugar.imagen.name)
+        antigua = lugar.imagen.path
+
+        call_command('optimizar_imagenes', '--simular', stdout=io.StringIO())
+        lugar.refresh_from_db()
+        self.assertFalse(lugar.imagen_miniatura)
+
+        call_command('optimizar_imagenes', stdout=io.StringIO())
+        lugar.refresh_from_db()
+        self.assertTrue(lugar.imagen_miniatura)
+        self.assertEqual(lugar.imagen.path, antigua)  # sin --originales no toca el original
+
+        call_command('optimizar_imagenes', '--originales', stdout=io.StringIO())
+        lugar.refresh_from_db()
+        with Image.open(lugar.imagen.path) as normal:
+            self.assertEqual(max(normal.size), 1600)
+            self.assertNotIn(0x8825, normal.getexif())
+        self.assertFalse(os.path.exists(antigua))  # el original grande se borra
+
+    def test_lugares_cercanos_devuelve_urls_absolutas(self):
+        from rest_framework.test import APIClient
+        from apps.usuarios.models import Usuario
+        origen = self._lugar(self._jpeg(900, 600))
+        cercano = self._lugar(self._jpeg(900, 600))
+        api = APIClient()
+        api.force_authenticate(Usuario.objects.create(correo='cerca@example.com'))
+        resp = api.get(f'/api/v1/lugares/{origen.id}/lugares-cercanos/')
+        self.assertEqual(resp.status_code, 200)  # antes 403: la acción solo la veía un administrador
+        datos = resp.data
+        self.assertEqual(datos[0]['id'], cercano.id)
+        self.assertTrue(datos[0]['imagen'].startswith('http://testserver/media/'))  # antes "/media/..."
+        self.assertIn('_mini', datos[0]['imagen_miniatura'])

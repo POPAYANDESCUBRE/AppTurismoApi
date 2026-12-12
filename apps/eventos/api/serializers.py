@@ -25,7 +25,7 @@ class EventoSerializer(serializers.ModelSerializer):
         model = Evento
         fields = [
             'id', 'nombre', 'descripcion', 'tipo_evento', 'fecha_inicio', 'fecha_fin',
-            'direccion', 'latitud', 'longitud', 'imagen', 'hora_apertura', 'hora_cierre',
+            'direccion', 'latitud', 'longitud', 'imagen', 'imagen_miniatura', 'hora_apertura', 'hora_cierre',
             'precio', 'es_gratuito', 'cupo_maximo', 'rating_count', 'promedio_valoracion',
             'is_favorito', 'es_destacado',
         ]

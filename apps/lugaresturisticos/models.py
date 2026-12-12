@@ -1,4 +1,5 @@
 from django.db import models
+from core.imagenes import ImagenOptimizadaMixin
 from django.contrib.contenttypes.fields import GenericRelation
 from apps.usuarios.models import InformacionBase
 
@@ -15,13 +16,15 @@ class TipoLugarTuristico(InformacionBase):
         verbose_name_plural = "TiposLugaresTuristicos"
 
 
-class LugarTuristico(InformacionBase):
+class LugarTuristico(ImagenOptimizadaMixin, InformacionBase):
     nombre = models.CharField(max_length=100, unique=True)
     descripcion = models.TextField()
     direccion = models.CharField(max_length=200)
     latitud = models.FloatField()
     longitud = models.FloatField()
     imagen = models.ImageField(upload_to='media/imagenes/lugares-turisticos', null=True, blank=True)
+    # Generada al guardar (core/imagenes.py): la usan las listas y tarjetas de la app
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/lugares-turisticos/miniaturas', null=True, blank=True, editable=False)
     hora_apertura = models.TimeField(null=True, blank=True)
     hora_cierre = models.TimeField(null=True, blank=True)
     tipo_lugar_turistico = models.ForeignKey(TipoLugarTuristico, on_delete=models.SET_NULL, null=True, blank=True)

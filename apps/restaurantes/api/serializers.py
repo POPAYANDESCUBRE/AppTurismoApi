@@ -25,7 +25,7 @@ class RestauranteSerializer(serializers.ModelSerializer):
         model = Restaurante
         fields = [
             'id', 'nombre', 'tipo_restaurante', 'descripcion', 'direccion', 'latitud', 'longitud',
-            'imagen', 'hora_apertura', 'hora_cierre', 'telefono', 'sitio_web',
+            'imagen', 'imagen_miniatura', 'hora_apertura', 'hora_cierre', 'telefono', 'sitio_web',
             'rating_avg', 'rating_count', 'promedio_valoracion', 'es_destacado', 'is_favorito',
             'fecha_creacion', 'fecha_actualizacion', 'estado',
         ]
@@ -46,7 +46,7 @@ class PlatoSerializer(serializers.ModelSerializer):
         model = Plato
         fields = [
             'id', 'restaurante', 'categoria', 'nombre', 'descripcion',
-            'precio', 'disponible', 'imagen',
+            'precio', 'disponible', 'imagen', 'imagen_miniatura',
             'fecha_creacion', 'fecha_actualizacion', 'estado',
         ]
         read_only_fields = ('fecha_creacion', 'fecha_actualizacion', 'estado')
