@@ -1,10 +1,9 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
-from apps.gestiones.models import ValoracionComentario
+from apps.usuarios.borrado import borrar_cuenta
 from apps.usuarios.models import Usuario
 from apps.usuarios.api.serializers import RegistroSerializer, UsuarioSerializer
 from rest_framework.views import APIView
-from django.db import transaction
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -61,14 +60,9 @@ class CurrentUserView(generics.RetrieveUpdateDestroyAPIView):
 
     def perform_destroy(self, instance):
         """
-        Borrado real de la cuenta y de sus datos personales (Ley 1581 de 2012 y política de
-        Google Play). Favoritos, historial, notificaciones y preferencias caen en CASCADE;
-        las reseñas son SET_NULL, así que se borran aquí explícitamente (una a una, para que
-        la señal recalcule rating_avg/rating_count de cada lugar). El correo queda libre.
+        Borrado real de la cuenta y de sus datos personales (ver apps/usuarios/borrado.py).
+        El evento `cuenta_eliminada` del log es lo que usa `reaplicar_borrados` tras restaurar una copia.
         """
-        with transaction.atomic():
-            for valoracion in ValoracionComentario.objects.filter(usuario=instance):
-                valoracion.delete()
-            usuario_id = instance.pk
-            instance.delete()
+        usuario_id = instance.pk
+        borrar_cuenta(instance)
         evento_seguridad('cuenta_eliminada', nivel=logging.INFO, usuario_id=usuario_id)

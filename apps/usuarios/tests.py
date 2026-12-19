@@ -369,3 +369,145 @@ class MigracionCorreosTests(APITestCase):
         self.assertIn('[1, 2]', str(error.exception))
         self.assertNotIn('ana@x.com', str(error.exception).lower())  # ids, nunca correos
         modelo.objects.filter.assert_not_called()  # no toca nada
+
+
+class ReaplicarBorradosTests(APITestCase):
+    """
+    `reaplicar_borrados` (paso 6 del plan de recuperación): tras restaurar una copia, vuelve a borrar las
+    cuentas eliminadas después de ella. En el simulacro del 2026-12-19 la cuenta borrada resucitaba.
+    """
+    COPIA = '2026-12-19T18:00:00Z'
+
+    def setUp(self):
+        from datetime import datetime, timezone as tz
+        from django.contrib.contenttypes.models import ContentType
+        from apps.gestiones.models import ValoracionComentario
+        from apps.lugaresturisticos.models import LugarTuristico
+
+        cache.clear()
+        self.antes = datetime(2026, 12, 19, 17, 0, tzinfo=tz.utc)
+        self.resucitada = Usuario.objects.create(correo='resucitada@example.com')
+        self.otra = Usuario.objects.create(correo='otra@example.com')
+        Usuario.objects.filter(pk__in=[self.resucitada.pk, self.otra.pk]).update(fecha_creacion=self.antes)
+        self.lugar = LugarTuristico.objects.create(nombre='L', descripcion='d', direccion='x', latitud=2.4, longitud=-76.6)
+        ct = ContentType.objects.get_for_model(LugarTuristico)
+        ValoracionComentario.objects.create(usuario=self.resucitada, content_type=ct, object_id=self.lugar.id, valoracion=1)
+        ValoracionComentario.objects.create(usuario=self.otra, content_type=ct, object_id=self.lugar.id, valoracion=5)
+
+    @staticmethod
+    def _linea(usuario_id, ts='2026-12-19T18:30:00.000+00:00', evento='cuenta_eliminada'):
+        import json
+        return json.dumps({'ts': ts, 'nivel': 'INFO', 'logger': 'seguridad', 'mensaje': evento,
+                           'request_id': 'x', 'evento': evento, 'usuario_id': usuario_id})
+
+    def _log(self, *lineas):
+        import os, tempfile
+        archivo = tempfile.NamedTemporaryFile('w', suffix='.log', delete=False, encoding='utf-8')
+        archivo.write('\n'.join(lineas) + '\n')
+        archivo.close()
+        self.addCleanup(os.remove, archivo.name)
+        return archivo.name
+
+    def _ejecutar(self, *args):
+        from io import StringIO
+        from django.core.management import call_command
+        salida = StringIO()
+        call_command('reaplicar_borrados', '--desde', self.COPIA, *args, stdout=salida)
+        return salida.getvalue()
+
+    def test_sin_aplicar_solo_muestra(self):
+        salida = self._ejecutar('--log', self._log(self._linea(self.resucitada.pk)))
+        self.assertIn('se borraría', salida)
+        self.assertTrue(Usuario.objects.filter(pk=self.resucitada.pk).exists())
+
+    def test_aplicar_borra_como_delete_me(self):
+        from apps.gestiones.models import ValoracionComentario
+        self.lugar.refresh_from_db()
+        self.assertEqual(self.lugar.rating_avg, 3.0)
+
+        salida = self._ejecutar('--log', self._log(self._linea(self.resucitada.pk)), '--aplicar')
+
+        self.assertIn('borrada (1 reseña(s))', salida)
+        self.assertFalse(Usuario.objects.filter(pk=self.resucitada.pk).exists())
+        self.assertTrue(Usuario.objects.filter(pk=self.otra.pk).exists())
+        # Su reseña no queda huérfana (el admin la dejaría con usuario NULL) y la media se recalcula
+        self.assertEqual(list(ValoracionComentario.objects.values_list('valoracion', flat=True)), [5])
+        self.lugar.refresh_from_db()
+        self.assertEqual((self.lugar.rating_avg, self.lugar.rating_count), (5.0, 1))
+        self.assertNotIn('resucitada@example.com', salida)  # solo ids, nunca correos
+
+    def test_ignora_borrados_anteriores_a_la_copia(self):
+        # Borrada antes de la copia: la copia ya no la tiene; si está, es otra cuenta
+        log = self._log(self._linea(self.resucitada.pk, ts='2026-12-19T17:59:59.000+00:00'))
+        self._ejecutar('--log', log, '--aplicar')
+        self.assertTrue(Usuario.objects.filter(pk=self.resucitada.pk).exists())
+
+    def test_conserva_una_cuenta_nueva_que_reutiliza_el_id(self):
+        # Tras restaurar, las secuencias vuelven a las de la copia: un registro nuevo puede recibir el id
+        # de una cuenta creada y borrada después de la copia. A esa cuenta nueva no se la toca.
+        nueva = Usuario.objects.create(correo='nueva@example.com')  # fecha_creacion = ahora, posterior
+        salida = self._ejecutar('--log', self._log(self._linea(nueva.pk)), '--aplicar')
+        self.assertIn('SE CONSERVA', salida)
+        self.assertTrue(Usuario.objects.filter(pk=nueva.pk).exists())
+
+    def test_formatos_de_railway_y_lineas_ajenas(self):
+        import json
+        railway = json.dumps({'message': self._linea(self.resucitada.pk), 'severity': 'info'})
+        log = self._log(
+            'texto cualquiera',
+            '{"no": "es un evento"}',
+            railway,
+            f'2026-12-19 13:30:00 {self._linea(self.otra.pk)}',  # con prefijo de fecha
+            self._linea(self.otra.pk, evento='login_fallido'),
+            '{"evento": "cuenta_eliminada", "usuario_id": 99}',  # sin ts: se avisa
+        )
+        salida = self._ejecutar('--log', log, '--aplicar')
+        self.assertFalse(Usuario.objects.filter(pk__in=[self.resucitada.pk, self.otra.pk]).exists())
+        self.assertIn('1 línea(s)', salida)
+
+    def test_se_puede_repetir_y_acepta_ids_a_mano(self):
+        self._ejecutar('--ids', str(self.resucitada.pk), '--aplicar')
+        salida = self._ejecutar('--ids', str(self.resucitada.pk), '--aplicar')
+        self.assertIn('no está en la BD', salida)
+        self.assertTrue(Usuario.objects.filter(pk=self.otra.pk).exists())
+
+    def test_errores_de_uso(self):
+        from io import StringIO
+        from django.core.management import CommandError, call_command
+        with self.assertRaises(CommandError):
+            call_command('reaplicar_borrados', '--desde', 'ayer', '--ids', '1', stdout=StringIO())
+        with self.assertRaises(CommandError):
+            call_command('reaplicar_borrados', '--desde', self.COPIA, stdout=StringIO())
+        with self.assertRaises(CommandError):
+            call_command('reaplicar_borrados', '--desde', self.COPIA, '--log', 'no-existe.log', stdout=StringIO())
+
+    def test_entiende_lo_que_escribe_delete_me(self):
+        """Contrato: las líneas reales del logger `seguridad` en JSON (formato de Railway) sirven de entrada."""
+        import logging, os, tempfile
+        from core.logging_estructurado import JsonFormatter
+
+        ruta = os.path.join(tempfile.mkdtemp(), 'seguridad.log')
+        manejador = logging.FileHandler(ruta, encoding='utf-8')
+        manejador.setFormatter(JsonFormatter())
+        registro = logging.getLogger('seguridad')
+        nivel_anterior = registro.level
+        registro.addHandler(manejador)
+        registro.setLevel(logging.INFO)
+        uid = self.resucitada.pk  # Django pone pk=None al borrar el objeto
+        try:
+            self.client.force_authenticate(self.resucitada)
+            self.assertEqual(self.client.delete('/api/v1/me/').status_code, status.HTTP_204_NO_CONTENT)
+        finally:
+            registro.removeHandler(manejador)
+            registro.setLevel(nivel_anterior)
+            manejador.close()
+
+        # "Restaurar la copia": la cuenta vuelve con su fecha de alta anterior a la copia
+        Usuario.objects.create(pk=uid, correo='resucitada@example.com')
+        Usuario.objects.filter(pk=uid).update(fecha_creacion=self.antes)
+
+        from django.utils import timezone
+        self.COPIA = (timezone.now() - timezone.timedelta(minutes=1)).isoformat()
+        salida = self._ejecutar('--log', ruta, '--aplicar')
+        self.assertIn(f'{uid}: borrada', salida)
+        self.assertFalse(Usuario.objects.filter(pk=uid).exists())
