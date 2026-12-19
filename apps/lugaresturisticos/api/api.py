@@ -1,4 +1,5 @@
 from rest_framework import viewsets, status, permissions
+from apps.gestiones.api.interacciones import InteraccionesEnListadoMixin
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
@@ -18,7 +19,8 @@ class TipoLugarTuristicoViewset(viewsets.ReadOnlyModelViewSet):
     serializer_class = TipoLugarTuristicoSerializer
 
 
-class LugarTuristicoViewset(viewsets.ModelViewSet):
+class LugarTuristicoViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
+    tipo_interaccion = "lugar"
     # Orden estable: sin él, PostgreSQL puede repetir/saltar elementos entre páginas
     queryset = LugarTuristico.objects.filter(estado=True).order_by('-es_destacado', '-rating_avg', 'id').prefetch_related('imagenes', 'etiquetas')
     serializer_class = LugarTuristicoSerializer

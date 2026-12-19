@@ -1,4 +1,5 @@
 from rest_framework import viewsets, status, permissions
+from apps.gestiones.api.interacciones import InteraccionesEnListadoMixin
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
@@ -27,7 +28,8 @@ class TipoRestauranteViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.AllowAny]
 
 
-class RestauranteViewset(viewsets.ModelViewSet):
+class RestauranteViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
+    tipo_interaccion = "restaurante"
     # Orden estable: sin él, PostgreSQL puede repetir/saltar elementos entre páginas
     queryset = Restaurante.objects.filter(estado=True).order_by('-es_destacado', '-rating_avg', 'id')
     serializer_class = RestauranteSerializer

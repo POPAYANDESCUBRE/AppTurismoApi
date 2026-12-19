@@ -1,4 +1,5 @@
 from rest_framework import viewsets, status, permissions
+from apps.gestiones.api.interacciones import InteraccionesEnListadoMixin
 from rest_framework.response import Response
 from django.utils import timezone
 from apps.noticias.models import Noticia
@@ -7,7 +8,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 
 
-class NoticiaViewset(viewsets.ModelViewSet):
+class NoticiaViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
+    tipo_interaccion = "noticia"
     queryset = Noticia.objects.filter(estado=True)
     serializer_class = NoticiaSerializer
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]

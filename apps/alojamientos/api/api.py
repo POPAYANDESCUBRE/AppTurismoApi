@@ -1,4 +1,5 @@
 from rest_framework import viewsets, status, permissions
+from apps.gestiones.api.interacciones import InteraccionesEnListadoMixin
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
@@ -25,7 +26,8 @@ class TipoHabitacionViewset(viewsets.ReadOnlyModelViewSet):
     serializer_class = TipoHabitacionSerializer
 
 
-class AlojamientoViewset(viewsets.ModelViewSet):
+class AlojamientoViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
+    tipo_interaccion = "alojamiento"
     # Orden estable: sin él, PostgreSQL puede repetir/saltar elementos entre páginas
     queryset = Alojamiento.objects.filter(estado=True).order_by('-es_destacado', '-rating_avg', 'id')
     serializer_class = AlojamientoSerializer

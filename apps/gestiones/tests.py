@@ -153,3 +153,53 @@ class ExplorarInteraccionesTests(APITestCase):
             self.client.get("/api/v1/explorar/")
         consultas = [q["sql"] for q in ctx.captured_queries if "ValoracionComentario" in q["sql"]]
         self.assertLessEqual(len(consultas), 2 * 5)
+
+
+class ListadosConInteraccionesTests(APITestCase):
+    """Los listados (/lugares/, /restaurantes/…) traen los contadores de su página, como /explorar/.
+    La app los usa en las tarjetas de los chips de Explorar (me gusta, comentarios y corazón propio)."""
+
+    def setUp(self):
+        cache.clear()
+        geo = dict(descripcion="d", direccion="x", latitud=2.44, longitud=-76.60)
+        # 25 lugares: dos páginas (PAGE_SIZE = 20)
+        self.lugares = [LugarTuristico.objects.create(nombre=f"L{i}", **geo) for i in range(25)]
+        self.restaurante = Restaurante.objects.create(nombre="R", **geo)
+        self.yo = Usuario.objects.create(correo="yo@example.com")
+        self.otro = Usuario.objects.create(correo="otro@example.com")
+        ct = ContentType.objects.get_for_model(LugarTuristico)
+        self.primero = self.lugares[0]
+        for usuario in (self.yo, self.otro):
+            ValoracionComentario.objects.create(usuario=usuario, content_type=ct, object_id=self.primero.id,
+                                                valoracion=5, texto="")
+        ValoracionComentario.objects.create(usuario=self.otro, content_type=ct, object_id=self.primero.id,
+                                            valoracion=4, texto="Bonito")
+        self.client.force_authenticate(self.yo)
+
+    def interacciones(self, url):
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        cuerpo = resp.json()
+        return cuerpo, {(i["tipo"], i["id"]): i for i in cuerpo["interacciones"]}
+
+    def test_contadores_y_me_gusta_de_cada_elemento_de_la_pagina(self):
+        cuerpo, datos = self.interacciones("/api/v1/lugares/")
+        ids_pagina = {r["id"] for r in cuerpo["results"]}
+        self.assertEqual({i for (_, i) in datos}, ids_pagina)
+        primero = datos[("lugar", self.primero.id)]
+        self.assertEqual((primero["likes"], primero["comentarios"], primero["me_gusta"]), (2, 1, True))
+
+    def test_la_segunda_pagina_trae_los_suyos(self):
+        cuerpo, datos = self.interacciones("/api/v1/lugares/?page=2")
+        self.assertEqual(len(cuerpo["results"]), 5)
+        self.assertEqual({i for (_, i) in datos}, {r["id"] for r in cuerpo["results"]})
+
+    def test_tipo_correcto_en_cada_listado(self):
+        _, datos = self.interacciones("/api/v1/restaurantes/")
+        self.assertIn(("restaurante", self.restaurante.id), datos)
+        self.assertEqual(datos[("restaurante", self.restaurante.id)]["likes"], 0)
+
+    def test_eventos_alojamientos_y_noticias_tambien(self):
+        for url in ("/api/v1/eventos/", "/api/v1/alojamientos/", "/api/v1/noticias/"):
+            cuerpo, _ = self.interacciones(url)
+            self.assertIn("interacciones", cuerpo)

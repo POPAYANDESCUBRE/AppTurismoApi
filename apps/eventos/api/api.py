@@ -1,4 +1,5 @@
 from rest_framework import viewsets, status, permissions
+from apps.gestiones.api.interacciones import InteraccionesEnListadoMixin
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
@@ -18,7 +19,8 @@ class TipoEventoViewset(viewsets.ReadOnlyModelViewSet):
     serializer_class = TipoEventoSerializer
 
 
-class EventoViewset(viewsets.ModelViewSet):
+class EventoViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
+    tipo_interaccion = "evento"
     # Orden por defecto: próximos primero (y paginación estable)
     queryset = Evento.objects.filter(estado=True).order_by('fecha_inicio', 'id')
     serializer_class = EventoSerializer
