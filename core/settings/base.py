@@ -121,7 +121,10 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# Hora de Popayán: el admin interpreta y muestra las fechas en esta zona (con 'UTC', un evento escrito
+# a las 8:00 quedaba a las 3:00 en Colombia). La BD sigue guardando UTC (USE_TZ) y la API devuelve
+# las fechas con su desfase (-05:00). Datos escritos antes del cambio: comando corregir_fechas_eventos.
+TIME_ZONE = 'America/Bogota'
 
 USE_I18N = True
 
