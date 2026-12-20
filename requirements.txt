@@ -23,3 +23,5 @@ whitenoise
 django-filter
 dj-database-url
 sentry-sdk[django]==3.0.2
+django-storages[s3]==1.14.6
+boto3==1.45.5

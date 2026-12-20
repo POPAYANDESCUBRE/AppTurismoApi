@@ -1,0 +1,60 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Conditions générales{% endblock %}
+{% block contenido %}
+<h1>Conditions générales d’utilisation</h1>
+<p class="meta">Popayán Descubre · En vigueur depuis le : {{ r.vigencia }}</p>
+
+<p>Ces conditions régissent l’utilisation de l’application Popayán Descubre, proposée par
+{{ r.responsable }} ({{ r.identificacion }}). En créant un compte ou en utilisant l’application, vous
+les acceptez. Si vous n’êtes pas d’accord, ne l’utilisez pas.</p>
+
+<h2>1. Ce que propose l’application</h2>
+<p>Des informations touristiques sur Popayán : lieux, restaurants, hébergements, événements et
+actualités ; cartes ; favoris ; historique ; et avis d’autres utilisateurs. L’application ne vend pas
+de produits et n’encaisse aucun paiement. Lorsqu’elle propose de contacter un restaurant, un
+hébergement ou un organisateur (par exemple par WhatsApp ou par téléphone), toute réservation ou tout
+achat constitue un accord direct entre vous et ce tiers.</p>
+
+<h2>2. Exactitude des informations</h2>
+<p>Nous nous efforçons que les informations (horaires, prix, dates, adresses) soient correctes, mais
+elles peuvent changer sans préavis et proviennent en partie de tiers. Vérifiez-les auprès de
+l’établissement ou de l’organisateur avant de vous déplacer ou de payer.</p>
+
+<h2>3. Votre compte</h2>
+<ul>
+  <li>Vous devez fournir des données exactes et garder votre mot de passe secret ; vous êtes
+      responsable de l’activité de votre compte.</li>
+  <li>Les mineurs de moins de 18 ans ont besoin de l’autorisation de leur représentant légal.</li>
+  <li>Vous pouvez supprimer votre compte à tout moment depuis les Paramètres
+      (<a href="{% url 'legal_eliminar_cuenta' %}{{ lang }}">plus d’informations</a>).</li>
+</ul>
+
+<h2>4. Avis et contenus que vous publiez</h2>
+<p>Vous êtes responsable de ce que vous publiez. Il est interdit de publier des contenus faux,
+offensants, discriminatoires, illégaux, publicitaires, portant atteinte aux droits de tiers ou
+contenant des données personnelles d’autres personnes. Vous nous accordez une licence gratuite et non
+exclusive pour afficher vos avis dans l’application tant qu’ils existent. Nous pouvons retirer les
+contenus qui enfreignent ces règles et suspendre les comptes qui les enfreignent de manière répétée.</p>
+
+<h2>5. Utilisation autorisée</h2>
+<p>N’essayez pas d’accéder sans autorisation à des systèmes ou à des comptes d’autrui, d’extraire des
+données en masse, de surcharger le service ni de l’utiliser à des fins illicites.</p>
+
+<h2>6. Propriété intellectuelle</h2>
+<p>L’application, son design et ses contenus propres appartiennent à {{ r.responsable }} ou à ses
+concédants. Les marques, photographies et informations de tiers appartiennent à leurs titulaires.</p>
+
+<h2>7. Responsabilité</h2>
+<p>L’application est fournie « en l’état ». Dans la mesure permise par la loi colombienne, nous ne
+sommes pas responsables des dommages découlant d’informations de tiers, d’interruptions du service ou
+d’accords que vous concluez avec des établissements ou des organisateurs. Rien de ce qui précède ne
+limite les droits que vous reconnaît le Statut du consommateur (Loi 1480 de 2011).</p>
+
+<h2>8. Données personnelles</h2>
+<p>Le traitement de vos données est régi par la <a href="{% url 'legal_privacidad' %}{{ lang }}">Politique
+de traitement des données personnelles</a>.</p>
+
+<h2>9. Modifications, droit applicable et contact</h2>
+<p>Nous pouvons mettre à jour ces conditions et l’annoncerons dans l’application. Elles sont régies
+par les lois de la République de Colombie. Contact : {{ r.correo }}.</p>
+{% endblock %}

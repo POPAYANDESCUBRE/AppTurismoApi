@@ -63,20 +63,38 @@ class EnlaceRedSocialSerializer(serializers.ModelSerializer):
         return resolver_entidad(data, partial=self.partial)
 
 
+def nombre_publico(usuario):
+    """"Ana M." a partir de nombre "ana maría" y apellido "Muñoz"; None sin nombre."""
+    if usuario is None:
+        return None
+    nombre = (usuario.nombre or '').strip().split()
+    if not nombre:
+        return None
+    apellido = (usuario.apellido or '').strip()
+    inicial = f' {apellido[0].upper()}.' if apellido else ''
+    return nombre[0][:30].capitalize() + inicial
+
+
 class ValoracionComentarioSerializer(serializers.ModelSerializer):
     tipo_entidad = serializers.ChoiceField(choices=list(MODEL_MAPPING.keys()), write_only=True)
     # El modelo es TextField sin límite: sin esto se aceptaban comentarios de cientos de KB
     texto = serializers.CharField(max_length=MAX_TEXTO_COMENTARIO, allow_blank=True, default='', trim_whitespace=True)
     id_entidad = serializers.IntegerField(write_only=True, min_value=1)
+    # Nombre público del autor en las reseñas: "Nombre I." (nunca el correo ni el apellido completo).
+    # Lo anuncia la política de privacidad. None si la cuenta no tiene nombre o ya no existe.
+    autor = serializers.SerializerMethodField()
 
     class Meta:
         model = ValoracionComentario
         fields = [
-            'id', 'usuario', 'tipo_entidad', 'id_entidad',
+            'id', 'usuario', 'autor', 'tipo_entidad', 'id_entidad',
             'texto', 'valoracion', 'interacciones',
             'fecha_creacion', 'fecha_actualizacion', 'estado',
         ]
         read_only_fields = ('usuario', 'fecha_creacion', 'fecha_actualizacion', 'estado', 'interacciones')
+
+    def get_autor(self, obj) -> str | None:
+        return nombre_publico(obj.usuario)
 
     def validate(self, data):
         return resolver_entidad(data, partial=self.partial)
@@ -109,7 +127,7 @@ class FavoritoSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Ya está en tus favoritos.')
         return data
 
-    def get_tipo_entidad_display(self, obj):
+    def get_tipo_entidad_display(self, obj) -> str | None:
         content_type = obj.content_type
         for key, model_class in MODEL_MAPPING.items():
             if content_type.model_class() == model_class:

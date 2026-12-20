@@ -7,3 +7,4 @@ class GestionesConfig(AppConfig):
 
     def ready(self):
         import apps.gestiones.signals
+        from . import checks  # noqa: F401  (aviso si las imágenes no tienen almacenamiento de producción)

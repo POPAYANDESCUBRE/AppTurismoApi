@@ -39,7 +39,7 @@ class LugarTuristicoSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ('promedio_valoracion', 'rating_count')
 
-    def get_is_favorito(self, obj):
+    def get_is_favorito(self, obj) -> bool:
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             content_type = ContentType.objects.get_for_model(LugarTuristico)
@@ -51,7 +51,7 @@ class LugarTuristicoSerializer(serializers.ModelSerializer):
             ).exists()
         return False
 
-    def get_tipo(self, obj):
+    def get_tipo(self, obj) -> dict | None:
         if obj.tipo_lugar_turistico:
             return {
                 'id': obj.tipo_lugar_turistico.id,

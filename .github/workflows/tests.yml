@@ -24,6 +24,13 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
+      # OWASP A06: falla si alguna dependencia tiene una vulnerabilidad conocida (base de datos de PyPI/OSV).
+      # Si aparece una sin versión corregida, documentarla y usar --ignore-vuln <ID> temporalmente.
+      - name: Dependencias sin vulnerabilidades conocidas
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --progress-spinner off
+
       # SQLite en memoria (core.settings.test): no hace falta base de datos externa.
       # Al añadir un módulo de tests nuevo, inclúyelo aquí.
       - name: Tests
@@ -32,6 +39,9 @@ jobs:
           core.tests apps.legal.tests apps.usuarios.tests apps.lugaresturisticos.tests
           apps.eventos.tests apps.historial.tests apps.gestiones.tests apps.noticias.tests
           --settings=core.settings.test
+
+      - name: Tests del script de copias de seguridad
+        run: python -m unittest discover -s scripts/copias
 
       # Con la configuración de producción: core.settings.test desactiva las migraciones
       # y siempre diría "No changes". La conexión a la BD falsa solo produce un aviso.

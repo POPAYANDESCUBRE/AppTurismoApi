@@ -88,3 +88,46 @@ class PoliticaCookiesTests(TestCase):
             'username': 'cookies@example.com', 'password': 'Segura123!', 'csrfmiddlewaretoken': csrf.value})
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(set(self.client.cookies), {'csrftoken', 'sessionid'})
+
+
+class IdiomaPaginasTests(TestCase):
+    """BE-P6: páginas legales en español (referencia), inglés y francés."""
+
+    def test_sin_preferencia_en_espanol_y_sin_aviso_de_traduccion(self):
+        resp = self.client.get('/legal/privacidad/')
+        self.assertContains(resp, '<html lang="es">')
+        self.assertContains(resp, 'Política de tratamiento de datos personales')
+        self.assertNotContains(resp, 'prevalece')
+        self.assertEqual(resp['Content-Language'], 'es')
+        self.assertIn('Accept-Language', resp['Vary'])
+
+    def test_idioma_del_navegador(self):
+        resp = self.client.get('/legal/privacidad/', HTTP_ACCEPT_LANGUAGE='en-US,en;q=0.9,es;q=0.5')
+        self.assertContains(resp, '<html lang="en">')
+        self.assertContains(resp, 'Personal data processing policy')
+        self.assertContains(resp, 'Spanish version prevails')
+        # Los enlaces entre páginas conservan el idioma
+        self.assertContains(resp, 'href="/legal/terminos/?lang=en"')
+
+    def test_lang_en_la_url_manda_sobre_el_navegador(self):
+        resp = self.client.get('/legal/terminos/?lang=fr', HTTP_ACCEPT_LANGUAGE='en')
+        self.assertContains(resp, 'Conditions générales d’utilisation')
+        self.assertEqual(resp['Content-Language'], 'fr')
+
+    def test_idioma_sin_traduccion_cae_en_espanol(self):
+        resp = self.client.get('/legal/cookies/?lang=de', HTTP_ACCEPT_LANGUAGE='de-DE, it')
+        self.assertContains(resp, 'Política de cookies')
+
+    def test_todas_las_paginas_en_los_tres_idiomas_con_los_datos_y_sin_cookies(self):
+        titulos = {'es': 'Privacidad', 'en': 'Privacy', 'fr': 'Confidentialité'}
+        with mock.patch.dict(os.environ, DATOS):
+            for idioma, menu in titulos.items():
+                for url in PAGINAS:
+                    with self.subTest(idioma=idioma, url=url):
+                        resp = self.client.get(f'{url}?lang={idioma}')
+                        self.assertEqual(resp.status_code, 200)
+                        self.assertContains(resp, f'<html lang="{idioma}">')
+                        self.assertContains(resp, f'>{menu}</a>')
+                        self.assertContains(resp, 'datos@prueba.example')
+                        self.assertNotContains(resp, '[POR COMPLETAR')
+                        self.assertEqual(dict(resp.cookies), {})

@@ -3,24 +3,15 @@ import logging
 
 from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy
-from django.utils import translation
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
+from core.idioma import ConIdioma
 from core.logging_estructurado import evento_seguridad
 
 
-class EnEspanol:
-    """Las páginas están en español: los errores de validación de Django también deben estarlo."""
-
-    def dispatch(self, request, *args, **kwargs):
-        with translation.override('es'):
-            response = super().dispatch(request, *args, **kwargs)
-            if hasattr(response, 'render'):
-                response.render()
-            return response
-
-
-class RestablecerContrasenaView(EnEspanol, auth_views.PasswordResetConfirmView):
+class RestablecerContrasenaView(ConIdioma, auth_views.PasswordResetConfirmView):
+    # Django redirige del enlace con el token a otra URL y se pierde el ?lang= del correo
+    recordar_idioma = True
     template_name = 'usuarios/restablecer.html'
     success_url = reverse_lazy('cuenta_restablecer_listo')
 
@@ -34,5 +25,6 @@ class RestablecerContrasenaView(EnEspanol, auth_views.PasswordResetConfirmView):
         return response
 
 
-class RestablecerListoView(EnEspanol, auth_views.PasswordResetCompleteView):
+class RestablecerListoView(ConIdioma, auth_views.PasswordResetCompleteView):
+    recordar_idioma = True
     template_name = 'usuarios/restablecer_listo.html'

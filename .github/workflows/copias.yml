@@ -1,0 +1,55 @@
+name: Copias de seguridad
+
+# Checklist #34: copia diaria de la BD de producción y de las imágenes a un bucket de R2 aparte
+# (scripts/copias/copias.py). Corre en GitHub, fuera de Railway: las copias sobreviven aunque se pierda
+# el proyecto. No hace nada hasta que se activa: variable del repositorio COPIAS_ACTIVAS=true.
+#
+# Secretos (Settings → Secrets and variables → Actions):
+#   BACKUP_DATABASE_URL          URL PÚBLICA de PostgreSQL de Railway (DATABASE_PUBLIC_URL), de solo lectura si es posible
+#   R2_ACCOUNT_ID                Cloudflare → R2 → Account ID
+#   R2_BACKUP_ACCESS_KEY_ID      token de R2: lectura en el bucket de imágenes y escritura en el de copias
+#   R2_BACKUP_SECRET_ACCESS_KEY
+# Variables:
+#   COPIAS_ACTIVAS=true, R2_BUCKET (imágenes), R2_BACKUP_BUCKET (copias), RETENCION_DIAS (= LEGAL_RETENCION_BACKUPS_DIAS),
+#   PG_VERSION (versión de PostgreSQL de Railway; pg_dump debe ser igual o más nuevo)
+#
+# Si falla, GitHub avisa por correo a quien activó el workflow. Restaurar: docs/PLAN_RECUPERACION.md (app).
+
+on:
+  schedule:
+    - cron: "30 8 * * *"   # 03:30 en Colombia (UTC-5), con poco tráfico
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copias
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    if: vars.COPIAS_ACTIVAS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar boto3
+        run: pip install boto3==1.45.5
+
+      - name: Copia de la BD y de las imágenes
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BACKUP_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          R2_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_BACKUP_BUCKET: ${{ vars.R2_BACKUP_BUCKET }}
+          RETENCION_DIAS: ${{ vars.RETENCION_DIAS || '7' }}
+          PG_VERSION: ${{ vars.PG_VERSION || '17' }}
+        run: python scripts/copias/copias.py copia

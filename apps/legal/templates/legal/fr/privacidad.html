@@ -1,0 +1,128 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Politique de confidentialité{% endblock %}
+{% block contenido %}
+<h1>Politique de traitement des données personnelles</h1>
+<p class="meta">Popayán Descubre · En vigueur depuis le : {{ r.vigencia }}</p>
+
+<p>Cette politique explique quelles données personnelles l’application Popayán Descubre traite, dans
+quel but et quels sont vos droits, conformément à la Loi 1581 de 2012 et au Décret 1377 de 2013
+(compilé dans le Décret 1074 de 2015) de la République de Colombie.</p>
+
+<h2>1. Responsable du traitement</h2>
+<ul>
+  <li><strong>Responsable :</strong> {{ r.responsable }}</li>
+  <li><strong>Identification :</strong> {{ r.identificacion }}</li>
+  <li><strong>Adresse :</strong> {{ r.direccion }}, {{ r.ciudad }}, Colombie</li>
+  <li><strong>E-mail pour les demandes et réclamations :</strong> {{ r.correo }}</li>
+  <li><strong>Téléphone :</strong> {{ r.telefono }}</li>
+</ul>
+
+<h2>2. Données que nous traitons</h2>
+<table>
+  <tr><th>Donnée</th><th>Quand elle est collectée</th></tr>
+  <tr><td>Adresse e-mail et mot de passe (le mot de passe est conservé chiffré avec un algorithme à sens
+      unique ; personne, pas même le Responsable, ne peut le lire)</td><td>À la création de votre compte</td></tr>
+  <tr><td>Prénom, nom, type et numéro de document, date de naissance, nationalité, langue et photo de
+      profil</td><td>Uniquement si vous les fournissez lors de l’inscription ou dans votre profil</td></tr>
+  <tr><td>Lieux, restaurants, hébergements et événements que vous enregistrez en favoris</td><td>Lorsque vous les marquez</td></tr>
+  <tr><td>Historique des lieux, restaurants, hébergements et événements que vous ouvrez dans l’application</td>
+      <td>Lorsque vous ouvrez leur fiche en étant connecté</td></tr>
+  <tr><td>Avis, notes et « j’aime »</td><td>Lorsque vous les publiez</td></tr>
+  <tr><td>Notifications que nous vous envoyons et vos préférences de notification</td><td>Pendant l’utilisation</td></tr>
+  <tr><td>Adresse IP et données techniques des requêtes</td><td>À chaque connexion au serveur</td></tr>
+  <tr><td>Rapports techniques d’erreurs : type d’erreur, écran ou fonction concernés, modèle de
+      l’appareil, version du système et de l’application. Ils n’incluent ni votre nom, ni votre e-mail,
+      ni votre mot de passe, ni votre position, ni votre adresse IP</td><td>Lorsque l’application ou le serveur rencontre une erreur</td></tr>
+</table>
+<p><strong>Position :</strong> l’application utilise la position de votre appareil, uniquement si vous
+l’autorisez, pour vous afficher sur la carte. Cette position est utilisée sur votre téléphone et
+<strong>n’est ni envoyée ni conservée sur notre serveur</strong>.</p>
+<p><strong>Cookies :</strong> l’application n’utilise pas de cookies. Les pages web du service
+n’utilisent que des cookies techniques, nécessaires à leur fonctionnement ; ils sont décrits dans la
+<a href="{% url 'legal_cookies' %}{{ lang }}">politique de cookies</a>.</p>
+<p>Nous ne traitons pas de données sensibles (santé, origine ethnique, opinions politiques ou
+religieuses, données biométriques, etc.) et nous vous demandons de ne pas les inclure dans vos avis.</p>
+
+<h2>3. À quoi servent vos données</h2>
+<ul>
+  <li>Créer et gérer votre compte et vous connecter en toute sécurité.</li>
+  <li>Enregistrer vos favoris et vous montrer les statistiques de votre historique de visites.</li>
+  <li>Publier vos avis et notes, et calculer la note moyenne de chaque lieu.</li>
+  <li>Vous envoyer les notifications que vous avez activées.</li>
+  <li>Protéger le service : limiter les tentatives de connexion, prévenir les abus, et diagnostiquer et
+      corriger les erreurs.</li>
+</ul>
+<p>Nous ne vendons pas vos données, nous ne les utilisons pas à des fins publicitaires et nous ne les
+partageons pas avec des tiers pour leurs propres fins.</p>
+
+<h2>4. Ce que voient les autres utilisateurs</h2>
+<p>Le texte, la note et la date de vos avis sont publics dans l’application et s’affichent avec votre
+<strong>prénom et l’initiale de votre nom de famille</strong> (par exemple, « Ana M. »). Votre e-mail, votre
+nom de famille complet et vos autres données ne sont jamais affichés. Si vous préférez un autre nom
+visible ou aucun, vous pouvez le demander via les canaux de la section des droits ; sans prénom, vos avis
+apparaissent comme « Utilisateur ». Les « j’aime » ne s’affichent pas avec votre nom.</p>
+
+<h2>5. Sous-traitants et transfert international</h2>
+<p>Pour fournir le service, nous faisons appel à des prestataires qui traitent des données pour le
+compte du Responsable et dont les serveurs peuvent se trouver hors de Colombie :</p>
+<ul>
+  <li><strong>Railway</strong> (hébergement du serveur et de la base de données).</li>
+  <li><strong>Cloudflare</strong> (stockage et diffusion des photos des lieux, restaurants,
+      hébergements et événements) : reçoit l’adresse IP de l’appareil lorsque l’application télécharge une photo.</li>
+  <li><strong>Mapbox</strong> (cartes) : reçoit l’adresse IP et la zone de la carte consultée pour
+      afficher les cartes, et peut collecter des données techniques d’utilisation de la carte.</li>
+  <li><strong>Sentry</strong> (Functional Software, Inc.) : reçoit les rapports techniques d’erreurs
+      décrits ci-dessus afin que nous puissions corriger les problèmes. Ils sont conservés 90 jours au maximum.</li>
+  <li><strong>Fournisseur de messagerie</strong> : reçoit votre adresse e-mail et le lien de
+      récupération lorsque vous demandez à réinitialiser votre mot de passe, uniquement pour vous
+      remettre ce message.</li>
+</ul>
+<p>En acceptant cette politique, vous autorisez ce transfert, qui est effectué avec des mesures de
+sécurité appropriées et uniquement pour les finalités décrites.</p>
+
+<h2>6. Durée de conservation des données</h2>
+<ul>
+  <li>Tant que votre compte existe.</li>
+  <li>Si vous supprimez votre compte, votre compte, vos favoris, votre historique, vos notifications,
+      vos préférences et vos avis sont supprimés immédiatement. Voir
+      <a href="{% url 'legal_eliminar_cuenta' %}{{ lang }}">comment supprimer votre compte</a>.</li>
+  <li>Les sauvegardes sont conservées {{ r.retencion_backups }} jours au maximum, puis écrasées.</li>
+  <li>Les compteurs de sécurité de connexion sont conservés 15 minutes au maximum.</li>
+</ul>
+
+<h2>7. Vos droits</h2>
+<p>En tant que titulaire des données, vous pouvez gratuitement :</p>
+<ul>
+  <li>Connaître, mettre à jour et rectifier vos données.</li>
+  <li>Demander la preuve de l’autorisation que vous nous avez donnée.</li>
+  <li>Être informé de l’utilisation qui a été faite de vos données.</li>
+  <li>Révoquer l’autorisation et/ou demander la suppression de vos données.</li>
+  <li>Déposer une plainte auprès de la Surintendance de l’Industrie et du Commerce (SIC), après avoir
+      épuisé la procédure de demande ou de réclamation auprès du Responsable.</li>
+</ul>
+<p>Vous pouvez mettre à jour vos données depuis le profil de l’application et supprimer votre compte
+depuis les Paramètres.</p>
+
+<h2>8. Comment exercer vos droits</h2>
+<p>Écrivez à <strong>{{ r.correo }}</strong> depuis l’adresse e-mail de votre compte, en indiquant votre demande.</p>
+<ul>
+  <li><strong>Demandes d’information :</strong> réponse sous 10 jours ouvrables au maximum,
+      prolongeables de 5 jours ouvrables avec préavis.</li>
+  <li><strong>Réclamations</strong> (rectification, mise à jour, suppression ou manquement) : réponse
+      sous 15 jours ouvrables au maximum, prolongeables de 8 jours ouvrables avec préavis. Si la
+      réclamation est incomplète, nous vous demanderons de la compléter dans les 5 jours suivants.</li>
+</ul>
+
+<h2>9. Sécurité</h2>
+<p>Les communications sont chiffrées (HTTPS), les mots de passe sont stockés sous forme de hachage et
+l’accès à la base de données est restreint. Aucun système n’est infaillible : si nous détectons un
+incident affectant vos données, nous le signalerons conformément à la loi.</p>
+
+<h2>10. Mineurs</h2>
+<p>Les mineurs de moins de 18 ans ne peuvent créer un compte qu’avec l’autorisation de leur père, de
+leur mère ou de leur représentant légal. Nous respectons l’intérêt supérieur des enfants et des adolescents.</p>
+
+<h2>11. Modifications de cette politique</h2>
+<p>Si nous modifions cette politique de manière substantielle, nous l’annoncerons dans l’application
+avant son entrée en vigueur. La date d’entrée en vigueur figure au début de ce document.</p>
+{% endblock %}

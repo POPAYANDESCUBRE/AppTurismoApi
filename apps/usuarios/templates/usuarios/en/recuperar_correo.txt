@@ -1,0 +1,11 @@
+{% autoescape off %}Hello{% if user.nombre %} {{ user.nombre }}{% endif %},
+
+We received a request to reset the password of your Popayán Descubre account.
+To choose a new password, open this link:
+
+{{ protocol }}://{{ domain }}{% url 'cuenta_restablecer' uidb64=uid token=token %}{{ lang }}
+
+The link can only be used once and expires in 1 hour.
+
+If this wasn't you, ignore this email: your password will not change.
+{% endautoescape %}

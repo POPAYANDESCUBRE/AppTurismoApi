@@ -510,3 +510,197 @@ class ImagenesOptimizadasTests(TestCase):
         self.assertEqual(datos[0]['id'], cercano.id)
         self.assertTrue(datos[0]['imagen'].startswith('http://testserver/media/'))  # antes "/media/..."
         self.assertIn('_mini', datos[0]['imagen_miniatura'])
+
+
+class AlmacenamientoR2Tests(TestCase):
+    """BE-P8: imágenes en Cloudflare R2 en producción; sin él, Railway las pierde en cada despliegue."""
+
+    R2 = {'R2_BUCKET': 'popayan-media', 'R2_ACCOUNT_ID': 'abc123', 'R2_ACCESS_KEY_ID': 'clave',
+          'R2_SECRET_ACCESS_KEY': 'secreto-no-mostrar', 'R2_PUBLIC_DOMAIN': 'https://cdn.example.com/'}
+    CDN = 'https://cdn.example.com/'
+
+    def test_sin_bucket_no_hay_r2(self):
+        from core.almacenamiento import configuracion_r2
+        self.assertIsNone(configuracion_r2({}))
+        self.assertIsNone(configuracion_r2({'R2_ACCOUNT_ID': 'abc'}))
+
+    def test_configuracion_incompleta_falla_al_arrancar(self):
+        from django.core.exceptions import ImproperlyConfigured
+        from core.almacenamiento import configuracion_r2
+        incompleta = {**self.R2, 'R2_PUBLIC_DOMAIN': ' ', 'R2_ACCESS_KEY_ID': ''}
+        with self.assertRaises(ImproperlyConfigured) as error:
+            configuracion_r2(incompleta)
+        self.assertIn('R2_ACCESS_KEY_ID', str(error.exception))
+        self.assertIn('R2_PUBLIC_DOMAIN', str(error.exception))
+        self.assertNotIn('secreto-no-mostrar', str(error.exception))
+        with self.assertRaises(ImproperlyConfigured):
+            configuracion_r2({**self.R2, 'R2_PUBLIC_DOMAIN': 'cdn.example.com/media'})
+
+    def test_opciones_de_r2(self):
+        from core.almacenamiento import configuracion_r2
+        conf = configuracion_r2(self.R2)
+        opciones = conf['OPTIONS']
+        self.assertEqual(conf['BACKEND'], 'storages.backends.s3.S3Storage')
+        self.assertEqual(opciones['endpoint_url'], 'https://abc123.r2.cloudflarestorage.com')
+        self.assertEqual(opciones['custom_domain'], 'cdn.example.com')  # sin https:// ni barra final
+        self.assertFalse(opciones['querystring_auth'])  # URLs públicas, sin firma que caduque
+        self.assertFalse(opciones['file_overwrite'])  # nunca pisa una imagen existente
+        # La URL se construye sin conectarse a R2
+        from storages.backends.s3 import S3Storage
+        url = S3Storage(**opciones).url('media/imagenes/lugares-turisticos/torre.jpg')
+        self.assertEqual(url, self.CDN + 'media/imagenes/lugares-turisticos/torre.jpg')
+
+    def test_railway_usa_r2_solo_con_las_variables(self):
+        import importlib
+        base = {'DJANGO_SECRET_KEY': 'x'}
+        # railway.py exige DJANGO_SECRET_KEY al importarse: el CI no la define en el paso de los tests
+        with mock.patch.dict(os.environ, base):
+            from core.settings import railway
+        try:
+            with mock.patch.dict(os.environ, {**base, **self.R2}):
+                importlib.reload(railway)
+                self.assertEqual(railway.STORAGES['default']['BACKEND'], 'storages.backends.s3.S3Storage')
+                self.assertIn('staticfiles', railway.STORAGES)  # los estáticos siguen igual
+            with mock.patch.dict(os.environ, base):
+                for nombre in self.R2:
+                    os.environ.pop(nombre, None)
+                importlib.reload(railway)
+                self.assertTrue(railway.STORAGES['default']['BACKEND'].endswith('FileSystemStorage'))
+        finally:
+            with mock.patch.dict(os.environ, base):
+                importlib.reload(railway)
+
+    def test_check_deploy_avisa_sin_almacenamiento_de_produccion(self):
+        from django.test import override_settings
+        from apps.gestiones.checks import almacenamiento_de_imagenes
+        self.assertEqual([a.id for a in almacenamiento_de_imagenes(None)], ['gestiones.W001'])
+        with override_settings(STORAGES={'default': {'BACKEND': 'storages.backends.s3.S3Storage'},
+                                         'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}}):
+            self.assertEqual(almacenamiento_de_imagenes(None), [])
+
+    def _con_almacenamiento_remoto(self):
+        """Almacenamiento sin disco (como R2) que da URLs absolutas de la CDN."""
+        from django.core.files.storage import storages
+        from django.test import override_settings
+        ajuste = override_settings(STORAGES={
+            'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage', 'OPTIONS': {'base_url': self.CDN}},
+            'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+        })
+        ajuste.enable()
+        self.addCleanup(ajuste.disable)
+        storages._storages.clear()  # el FileField resuelve default_storage de nuevo
+        self.addCleanup(storages._storages.clear)
+
+    def test_subir_y_servir_sin_disco_local(self):
+        """La subida y la miniatura no usan rutas de disco, y la API entrega la URL de la CDN tal cual."""
+        import io
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        from rest_framework.test import APIClient
+        from apps.lugaresturisticos.models import LugarTuristico
+        from apps.usuarios.models import Usuario
+        self._con_almacenamiento_remoto()
+
+        salida = io.BytesIO()
+        Image.new('RGB', (2000, 1000), (10, 120, 200)).save(salida, format='JPEG')
+        lugar = LugarTuristico(nombre='Torre', descripcion='d', direccion='x', latitud=2.44, longitud=-76.6)
+        lugar.imagen = SimpleUploadedFile('torre.jpg', salida.getvalue(), content_type='image/jpeg')
+        lugar.save()
+        self.assertTrue(lugar.imagen_miniatura.name.endswith('_mini.jpg'))
+        self.assertTrue(lugar.imagen_miniatura.storage.exists(lugar.imagen_miniatura.name))
+        # De verdad sin disco, como R2 (InMemoryStorage da una ruta ficticia que no existe)
+        self.assertEqual(type(lugar.imagen.storage._wrapped).__name__, 'InMemoryStorage')
+        self.assertFalse(os.path.exists(lugar.imagen.path))
+
+        cliente = APIClient()
+        cliente.force_authenticate(Usuario.objects.create(correo='turista@example.com'))
+        datos = cliente.get(f'/api/v1/lugares/{lugar.id}/').json()
+        self.assertEqual(datos['imagen'], self.CDN + lugar.imagen.name)  # no http://testserver/...
+        self.assertEqual(datos['imagen_miniatura'], self.CDN + lugar.imagen_miniatura.name)
+
+    def test_copiar_media_sube_lo_que_falta_y_se_puede_repetir(self):
+        import shutil
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+        from django.core.files.storage import default_storage
+        from django.core.management import call_command
+        from apps.lugaresturisticos.models import LugarTuristico
+        self._con_almacenamiento_remoto()
+
+        origen = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, origen, ignore_errors=True)
+        (origen / 'media/imagenes/lugares-turisticos').mkdir(parents=True)
+        (origen / 'media/imagenes/lugares-turisticos/torre.jpg').write_bytes(b'jpeg-de-prueba')
+        LugarTuristico.objects.bulk_create([  # bulk_create: sin save() ni procesado, como datos ya existentes
+            LugarTuristico(nombre='A', descripcion='d', direccion='x', latitud=2.4, longitud=-76.6,
+                           imagen='media/imagenes/lugares-turisticos/torre.jpg'),
+            LugarTuristico(nombre='B', descripcion='d', direccion='x', latitud=2.4, longitud=-76.6,
+                           imagen='media/imagenes/lugares-turisticos/no-existe.jpg', estado=False),
+        ])
+
+        def ejecutar(*args):
+            salida = StringIO()
+            call_command('copiar_media', '--origen', str(origen), *args, stdout=salida)
+            return salida.getvalue()
+
+        self.assertIn('Se subirían: 1', ejecutar())
+        self.assertFalse(default_storage.exists('media/imagenes/lugares-turisticos/torre.jpg'))
+        salida = ejecutar('--aplicar')
+        self.assertIn('Subidas: 1', salida)
+        self.assertIn('falta en disco: media/imagenes/lugares-turisticos/no-existe.jpg', salida)  # incluye retirados
+        with default_storage.open('media/imagenes/lugares-turisticos/torre.jpg') as archivo:
+            self.assertEqual(archivo.read(), b'jpeg-de-prueba')  # mismo nombre: la BD no cambia
+        self.assertIn('Subidas: 0 · ya estaban: 1', ejecutar('--aplicar'))
+
+
+class EstaticosComprimidosTests(TestCase):
+    """BE-P10: en Railway los estáticos van comprimidos y con hash; las páginas no deben dar 500."""
+
+    def test_railway_usa_whitenoise_con_manifiesto(self):
+        import importlib
+        with mock.patch.dict(os.environ, {'DJANGO_SECRET_KEY': 'x'}):
+            from core.settings import railway
+            importlib.reload(railway)
+        self.assertEqual(railway.STORAGES['staticfiles']['BACKEND'],
+                         'whitenoise.storage.CompressedManifestStaticFilesStorage')
+
+    def test_tras_collectstatic_el_admin_y_las_paginas_responden(self):
+        import shutil
+        import tempfile
+        from io import StringIO
+        from django.core.files.storage import storages
+        from django.core.management import call_command
+        from django.test import override_settings
+        destino = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, destino, ignore_errors=True)
+        with override_settings(STATIC_ROOT=destino, STORAGES={
+                'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+                'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'}}):
+            storages._storages.clear()
+            try:
+                call_command('collectstatic', '--noinput', stdout=StringIO())
+                html = self.client.get('/admin/login/').content.decode()
+                # CSS del admin con hash en el nombre (caché larga segura) y versión comprimida generada
+                self.assertRegex(html, r'/static/admin/css/base\.[0-9a-f]{12}\.css')
+                self.assertTrue(any(n.endswith('.css.gz') for _, _, ns in os.walk(destino) for n in ns))
+                for url in ('/legal/privacidad/', '/legal/cookies/', '/health/'):
+                    self.assertEqual(self.client.get(url).status_code, 200, url)
+            finally:
+                storages._storages.clear()
+
+
+class EsquemaApiTests(TestCase):
+    """BE-P4: /api/docs/ se genera sin avisos (vistas con tipo y get_queryset sin usuario)."""
+
+    def test_esquema_sin_avisos(self):
+        import tempfile
+        from io import StringIO
+        from django.core.management import call_command
+        with tempfile.TemporaryDirectory() as tmp:
+            call_command('spectacular', '--fail-on-warn', '--file', os.path.join(tmp, 'schema.yml'),
+                         stdout=StringIO(), stderr=StringIO())
+            with open(os.path.join(tmp, 'schema.yml'), encoding='utf-8') as f:
+                esquema = f.read()
+        for ruta in ('/api/v1/explorar/', '/api/v1/mapa/pines/', '/api/v1/buscar/', '/api/v1/configuracion/'):
+            self.assertIn(ruta + ':', esquema)

@@ -14,6 +14,8 @@ class NotificacionViewset(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):  # esquema de /api/docs/ (usuario anónimo)
+            return Notificacion.objects.none()
         return Notificacion.objects.filter(usuario=self.request.user, estado=True)
 
     def perform_destroy(self, instance):
@@ -68,6 +70,8 @@ class PreferenciaNotificacionViewset(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):  # esquema de /api/docs/ (usuario anónimo)
+            return PreferenciaNotificacion.objects.none()
         return PreferenciaNotificacion.objects.filter(usuario=self.request.user)
 
     def get_object(self):

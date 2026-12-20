@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ idioma|default:'es' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,15 +15,24 @@
     th, td { border: 1px solid #8884; padding: .5rem; text-align: left; vertical-align: top; }
     nav a { margin-right: 1rem; }
     .aviso { border-left: 4px solid var(--acento); padding: .5rem 1rem; background: #8a5a2b14; }
+    .idiomas { float: right; }
+    .idiomas a { margin: 0 0 0 .5rem; }
+    .idiomas a[aria-current] { font-weight: bold; text-decoration: none; }
   </style>
 </head>
 <body>
   <nav class="meta">
-    <a href="{% url 'legal_privacidad' %}">Privacidad</a>
-    <a href="{% url 'legal_terminos' %}">Términos</a>
-    <a href="{% url 'legal_cookies' %}">Cookies</a>
-    <a href="{% url 'legal_eliminar_cuenta' %}">Eliminar cuenta</a>
+    <span class="idiomas" aria-label="{{ t.idioma }}">
+      <a href="{{ request.path }}?lang=es" hreflang="es" lang="es"{% if idioma == 'es' %} aria-current="true"{% endif %}>ES</a>
+      <a href="{{ request.path }}?lang=en" hreflang="en" lang="en"{% if idioma == 'en' %} aria-current="true"{% endif %}>EN</a>
+      <a href="{{ request.path }}?lang=fr" hreflang="fr" lang="fr"{% if idioma == 'fr' %} aria-current="true"{% endif %}>FR</a>
+    </span>
+    <a href="{% url 'legal_privacidad' %}{{ lang }}">{{ t.nav_privacidad }}</a>
+    <a href="{% url 'legal_terminos' %}{{ lang }}">{{ t.nav_terminos }}</a>
+    <a href="{% url 'legal_cookies' %}{{ lang }}">{{ t.nav_cookies }}</a>
+    <a href="{% url 'legal_eliminar_cuenta' %}{{ lang }}">{{ t.nav_eliminar }}</a>
   </nav>
+  {% block traduccion %}{% if t.traduccion %}<p class="aviso meta">{{ t.traduccion }}</p>{% endif %}{% endblock %}
   {% block contenido %}{% endblock %}
 </body>
 </html>

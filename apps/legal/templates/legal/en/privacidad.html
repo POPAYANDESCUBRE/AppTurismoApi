@@ -1,0 +1,126 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Privacy policy{% endblock %}
+{% block contenido %}
+<h1>Personal data processing policy</h1>
+<p class="meta">Popayán Descubre · Effective from: {{ r.vigencia }}</p>
+
+<p>This policy explains what personal data the Popayán Descubre app processes, why, and what your
+rights are, in accordance with Law 1581 of 2012 and Decree 1377 of 2013 (compiled in Decree 1074 of
+2015) of the Republic of Colombia.</p>
+
+<h2>1. Data controller</h2>
+<ul>
+  <li><strong>Controller:</strong> {{ r.responsable }}</li>
+  <li><strong>Identification:</strong> {{ r.identificacion }}</li>
+  <li><strong>Address:</strong> {{ r.direccion }}, {{ r.ciudad }}, Colombia</li>
+  <li><strong>Email for requests and complaints:</strong> {{ r.correo }}</li>
+  <li><strong>Phone:</strong> {{ r.telefono }}</li>
+</ul>
+
+<h2>2. Data we process</h2>
+<table>
+  <tr><th>Data</th><th>When it is collected</th></tr>
+  <tr><td>Email address and password (the password is stored encrypted with a one-way algorithm;
+      nobody, not even the Controller, can read it)</td><td>When you create your account</td></tr>
+  <tr><td>First name, last name, document type and number, date of birth, nationality, language and
+      profile photo</td><td>Only if you provide them when registering or in your profile</td></tr>
+  <tr><td>Places, restaurants, accommodations and events you save as favorites</td><td>When you mark them</td></tr>
+  <tr><td>History of the places, restaurants, accommodations and events you open in the app</td>
+      <td>When you open their page while logged in</td></tr>
+  <tr><td>Reviews, ratings and likes</td><td>When you post them</td></tr>
+  <tr><td>Notifications we send you and your notification preferences</td><td>While you use the app</td></tr>
+  <tr><td>IP address and technical data of requests</td><td>On every connection to the server</td></tr>
+  <tr><td>Technical error reports: type of error, screen or feature where it happened, device model,
+      system and app version. They do not include your name, email, password, location or IP
+      address</td><td>When the app or the server fails</td></tr>
+</table>
+<p><strong>Location:</strong> the app uses your device's location, only if you grant permission, to
+show you on the map. That location is used on your phone and <strong>is not sent to or stored on
+our server</strong>.</p>
+<p><strong>Cookies:</strong> the app does not use cookies. The service's web pages only use strictly
+necessary technical cookies; they are described in the
+<a href="{% url 'legal_cookies' %}{{ lang }}">cookie policy</a>.</p>
+<p>We do not process sensitive data (health, ethnic origin, political or religious views, biometric
+data, etc.) and we ask you not to include it in your reviews.</p>
+
+<h2>3. What we use your data for</h2>
+<ul>
+  <li>Creating and maintaining your account and logging you in securely.</li>
+  <li>Saving your favorites and showing you statistics of your visit history.</li>
+  <li>Publishing your reviews and ratings, and calculating each place's average rating.</li>
+  <li>Sending you the notifications you have turned on.</li>
+  <li>Protecting the service: limiting login attempts, preventing abuse, and diagnosing and fixing
+      errors.</li>
+</ul>
+<p>We do not sell your data, we do not use it for advertising and we do not share it with third
+parties for their own purposes.</p>
+
+<h2>4. What other users see</h2>
+<p>The text, rating and date of your reviews are public within the app and are shown with your
+<strong>first name and the initial of your surname</strong> (for example, "Ana M."). Your email, full
+surname and other data are never shown. If you prefer a different visible name or none at all,
+you can ask for it through the channels in the rights section; without a name, your reviews appear as "User". Likes are not shown with your
+name.</p>
+
+<h2>5. Processors and international transfer</h2>
+<p>To provide the service we use providers that process data on behalf of the Controller and whose
+servers may be located outside Colombia:</p>
+<ul>
+  <li><strong>Railway</strong> (server and database hosting).</li>
+  <li><strong>Cloudflare</strong> (storage and delivery of photos of places, restaurants,
+      accommodations and events): receives the device's IP address when the app downloads a photo.</li>
+  <li><strong>Mapbox</strong> (maps): receives the IP address and the map area being viewed in order
+      to serve the maps, and may collect technical map usage data.</li>
+  <li><strong>Sentry</strong> (Functional Software, Inc.): receives the technical error reports
+      described above so that we can fix failures. They are kept for at most 90 days.</li>
+  <li><strong>Email provider</strong>: receives your email address and the recovery link when you
+      ask to reset your password, only to deliver that message.</li>
+</ul>
+<p>By accepting this policy you authorize that transfer, which is carried out with appropriate
+security measures and only for the purposes described.</p>
+
+<h2>6. How long we keep the data</h2>
+<ul>
+  <li>For as long as your account exists.</li>
+  <li>If you delete your account, your account, favorites, history, notifications, preferences and
+      reviews are deleted immediately. See <a href="{% url 'legal_eliminar_cuenta' %}{{ lang }}">how to
+      delete your account</a>.</li>
+  <li>Backups are kept for at most {{ r.retencion_backups }} days and are then overwritten.</li>
+  <li>Login security counters are kept for at most 15 minutes.</li>
+</ul>
+
+<h2>7. Your rights</h2>
+<p>As the data subject you may, free of charge:</p>
+<ul>
+  <li>Know, update and correct your data.</li>
+  <li>Request proof of the authorization you gave us.</li>
+  <li>Be informed about how your data has been used.</li>
+  <li>Revoke the authorization and/or request the deletion of your data.</li>
+  <li>File complaints with the Superintendence of Industry and Commerce (SIC), after having
+      completed the request or complaint procedure with the Controller.</li>
+</ul>
+<p>You can update your data from your profile in the app and delete your account from Settings.</p>
+
+<h2>8. How to exercise your rights</h2>
+<p>Write to <strong>{{ r.correo }}</strong> from your account's email address, stating your request.</p>
+<ul>
+  <li><strong>Requests for information:</strong> answered within 10 business days at most, extendable
+      by 5 more business days with prior notice.</li>
+  <li><strong>Complaints</strong> (correction, update, deletion or non-compliance): answered within 15
+      business days at most, extendable by 8 more business days with prior notice. If the complaint
+      is incomplete, we will ask you to complete it within the following 5 days.</li>
+</ul>
+
+<h2>9. Security</h2>
+<p>Communications are encrypted (HTTPS), passwords are stored hashed and access to the database is
+restricted. No system is infallible: if we detect an incident affecting your data, we will report it
+as required by law.</p>
+
+<h2>10. Minors</h2>
+<p>Minors under 18 may only create an account with the authorization of their father, mother or
+legal representative. We respect the best interests of children and adolescents.</p>
+
+<h2>11. Changes to this policy</h2>
+<p>If we change this policy substantially, we will announce it in the app before it takes effect.
+The effective date appears at the beginning of this document.</p>
+{% endblock %}

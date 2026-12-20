@@ -1,0 +1,50 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Cookie policy{% endblock %}
+{% block contenido %}
+<h1>Cookie policy</h1>
+<p class="meta">Popayán Descubre · Effective from: {{ r.vigencia }}</p>
+
+<p>A cookie is a small file that a website stores in your browser. This page explains which cookies
+Popayán Descubre uses. It complements the <a href="{% url 'legal_privacidad' %}{{ lang }}">personal
+data processing policy</a>.</p>
+
+<h2>1. The app does not use cookies</h2>
+<p>The mobile app does not store cookies. To keep you logged in it uses a token that is stored
+encrypted on your phone and is deleted when you log out or delete your account.</p>
+
+<h2>2. Web pages that use cookies</h2>
+<p>The legal pages (this one, the privacy policy, the terms and the account deletion page) do not
+use any cookies. Only these web pages use cookies:</p>
+<ul>
+  <li>The page to <strong>create a new password</strong>, which you reach from the link in the
+      recovery email.</li>
+  <li>The <strong>administration panel</strong> and the technical API documentation, used only by the
+      Popayán Descubre team.</li>
+</ul>
+
+<h2>3. What cookies they are</h2>
+<p>All of them are <strong>technical</strong>: without them those pages cannot work securely. We do
+not use analytics, advertising or social media cookies, nor third-party cookies.</p>
+<table>
+  <tr><th>Cookie</th><th>What it is for</th><th>Duration</th></tr>
+  <tr><td><code>{{ cookies.csrf }}</code></td>
+      <td>Protects forms against forged submissions from other sites (CSRF attacks). It contains no
+          personal data.</td>
+      <td>{% if cookies.csrf_hasta_cerrar %}Until you close the browser{% else %}Persistent{% endif %}</td></tr>
+  <tr><td><code>{{ cookies.sesion }}</code></td>
+      <td>Keeps the session: it remembers that the recovery link has already been checked while you
+          choose your new password, or that an administrator has logged in to the panel. It only
+          contains a random identifier; the session data is stored on the server. It is not
+          accessible from JavaScript.</td>
+      <td>{{ cookies.sesion_horas }} hours at most</td></tr>
+</table>
+
+<h2>4. Legal basis and how to control them</h2>
+<p>As they are essential for the service you request (resetting your password or managing the
+content), these cookies do not require separate consent. You can delete or block them in your
+browser settings, but then those pages will not work.</p>
+
+<h2>5. Changes and contact</h2>
+<p>If we start using other cookies, we will update this page beforehand. For any questions write to
+<strong>{{ r.correo }}</strong>.</p>
+{% endblock %}

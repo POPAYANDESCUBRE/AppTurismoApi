@@ -80,7 +80,7 @@ class RestauranteViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
         ct = ContentType.objects.get_for_model(Restaurante)
         
         if request.method == 'GET':
-            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=restaurante.id, estado=True).order_by('-id')
+            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=restaurante.id, estado=True).select_related('usuario').order_by('-id')
             page = self.paginate_queryset(valoraciones)
             if page is not None:
                 serializer = ValoracionComentarioSerializer(page, many=True)

@@ -1,0 +1,29 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Delete your account{% endblock %}
+{% block contenido %}
+<h1>Delete your Popayán Descubre account</h1>
+
+<h2>From the app (immediate)</h2>
+<ol>
+  <li>Open the app and log in.</li>
+  <li>Go to <strong>Profile → Settings → Delete account</strong>.</li>
+  <li>Confirm. The account is deleted right away.</li>
+</ol>
+
+<h2>Without access to the app</h2>
+<p>Write to <strong>{{ r.correo }}</strong> from the email address you registered with, with the
+subject "Delete account". To protect your account we may ask you to confirm that you are its owner.
+We will delete it within 15 business days at most and confirm it by email.</p>
+
+<h2>What is deleted</h2>
+<p class="aviso">Your account and profile data (email, name, document, date of birth, photo…), your
+favorites, your visit history, your notifications and preferences, and your reviews and likes are
+permanently deleted. This action cannot be undone. Afterwards you can register again with the same
+email as a new user.</p>
+
+<h2>What is kept</h2>
+<p>Nothing linked to you in the live database. Backups, which may contain your data, are overwritten
+within {{ r.retencion_backups }} days at most.</p>
+
+<p>More information in the <a href="{% url 'legal_privacidad' %}{{ lang }}">Personal data processing policy</a>.</p>
+{% endblock %}

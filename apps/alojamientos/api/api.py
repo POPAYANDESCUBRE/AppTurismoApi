@@ -61,7 +61,7 @@ class AlojamientoViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
         ct = ContentType.objects.get_for_model(Alojamiento)
         
         if request.method == 'GET':
-            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=alojamiento.id, estado=True).order_by('-id')
+            valoraciones = ValoracionComentario.objects.filter(content_type=ct, object_id=alojamiento.id, estado=True).select_related('usuario').order_by('-id')
             page = self.paginate_queryset(valoraciones)
             if page is not None:
                 serializer = ValoracionComentarioSerializer(page, many=True)

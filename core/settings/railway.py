@@ -4,6 +4,7 @@ Configuración de Django para Railway
 import os
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
+from core.almacenamiento import configuracion_r2
 from .base import *
 
 # SECURITY WARNING: keep the secret key used in production secret!
@@ -86,6 +87,17 @@ STATIC_ROOT = os.path.join(BASE_DIR.parent, 'staticfiles')
 MEDIA_ROOT = os.path.join(BASE_DIR.parent, 'media')
 MEDIA_URL = '/media/'
 
+# Imágenes subidas en Cloudflare R2 si están las variables R2_* (BE-P8, ver core/almacenamiento.py).
+# Sin ellas quedan en el disco del contenedor, que se borra en cada despliegue: check --deploy avisa.
+_almacenamiento_r2 = configuracion_r2(os.environ)
+if _almacenamiento_r2:
+    STORAGES = {**STORAGES, 'default': _almacenamiento_r2}
+
+# Estáticos (admin, /api/docs/) comprimidos y con hash en el nombre, servidos por WhiteNoise con caché larga
+# (BE-P10). Exige `collectstatic` antes de arrancar: sin el manifiesto, las páginas que usan {% static %}
+# dan 500. Lo ejecutan el build (nixpacks.toml), el arranque (railway.json) y el Procfile.
+STORAGES = {**STORAGES, 'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'}}
+
 # Logs estructurados en JSON: una línea por evento, filtrable en el visor de Railway
 # (p. ej. @logger:seguridad o @codigo:500). Ver core/logging_estructurado.py.
 LOGGING = configuracion_logging(os.environ.get('LOG_FORMAT', 'json'), os.environ.get('LOG_LEVEL', 'INFO'))
@@ -113,8 +125,8 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = False
     SECURE_HSTS_PRELOAD = False
 
-# Correo saliente (recuperación de contraseña). Sin EMAIL_HOST no se envía nada y
-# `check --deploy` emite el aviso usuarios.W001. Ver DEPLOYMENT.md.
+# Correo saliente (recuperación de contraseña). Sin EMAIL_HOST la recuperación responde 503
+# ("no disponible") y `check --deploy` emite el aviso usuarios.W001. Ver DEPLOYMENT.md.
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))

@@ -234,6 +234,33 @@ class RecuperarContrasenaTests(APITestCase):
         self.assertEqual(existe.data, no_existe.data)
         self.assertEqual(len(self.mail.outbox), 1)
 
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend', EMAIL_HOST='')
+    def test_sin_servidor_de_correo_responde_503_igual_para_todos(self):
+        """RISK-010: antes respondía 'recibirás un enlace' y no llegaba nada."""
+        with self.assertLogs('seguridad', level='ERROR') as registro:
+            existe = self._pedir('ana@example.com')
+            no_existe = self._pedir('nadie@example.com', ip='10.0.0.2')
+        self.assertEqual(existe.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual((existe.status_code, existe.data), (no_existe.status_code, no_existe.data))
+        self.assertIn('no está disponible', existe.data['detail'])
+        self.assertEqual(len(self.mail.outbox), 0)
+        self.assertNotIn('ana@example.com', ' '.join(registro.output))  # nunca el correo en el log
+        # El aviso de check --deploy usa la misma comprobación
+        from apps.usuarios.checks import correo_configurado
+        self.assertEqual([a.id for a in correo_configurado(None)], ['usuarios.W001'])
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend', EMAIL_HOST='smtp.example.com')
+    def test_con_servidor_un_fallo_de_envio_no_revela_la_cuenta(self):
+        from unittest import mock
+        from apps.usuarios.checks import correo_configurado
+        self.assertEqual(correo_configurado(None), [])
+        with mock.patch('django.core.mail.backends.smtp.EmailBackend.send_messages',
+                        side_effect=OSError('sin conexión')), self.assertLogs('django.contrib.auth', 'ERROR'):
+            existe = self._pedir('ana@example.com')
+        no_existe = self._pedir('nadie@example.com', ip='10.0.0.2')
+        self.assertEqual((existe.status_code, existe.data), (no_existe.status_code, no_existe.data))
+        self.assertEqual(existe.status_code, status.HTTP_200_OK)
+
     def test_cuenta_desactivada_no_recibe_correo(self):
         self.usuario.is_active = False
         self.usuario.save()
@@ -287,6 +314,32 @@ class RecuperarContrasenaTests(APITestCase):
         self.assertIn('completamente numérica', resp.content.decode())
         self.usuario.refresh_from_db()
         self.assertTrue(self.usuario.check_password('ClaveAntigua123'))
+
+    def test_correo_y_pagina_en_el_idioma_de_la_app(self):
+        # BE-P6: la app envía Accept-Language; el enlace lleva ?lang= y la página lo recuerda en la
+        # sesión aunque Django redirija a otra URL
+        self.client.post(self.URL, {'correo': 'ana@example.com'}, format='json', HTTP_ACCEPT_LANGUAGE='en-GB')
+        correo = self.mail.outbox[-1]
+        self.assertIn('Create a new password', correo.subject)
+        self.assertIn('Hello Ana', correo.body)
+        enlace = self.re.search(r'https?://testserver(/cuenta/restablecer/\S+)', correo.body).group(1)
+        self.assertTrue(enlace.endswith('/?lang=en'))
+        formulario = self.client.get(enlace)['Location']
+        self.assertNotIn('lang=', formulario)
+        resp = self.client.get(formulario)
+        self.assertContains(resp, 'Create a new password')
+        self.assertContains(resp, '<html lang="en">')
+        # Los errores de Django también en inglés
+        resp = self.client.post(formulario, {'new_password1': '12345678', 'new_password2': '12345678'})
+        self.assertContains(resp, 'entirely numeric')
+        resp = self.client.post(formulario, {'new_password1': 'NuevaClave!2027', 'new_password2': 'NuevaClave!2027'},
+                                follow=True)
+        self.assertContains(resp, 'Password updated')
+
+    def test_correo_en_frances(self):
+        self.client.post(self.URL, {'correo': 'ana@example.com'}, format='json', HTTP_ACCEPT_LANGUAGE='fr-CA,fr;q=0.9')
+        self.assertIn('Bonjour Ana', self.mail.outbox[-1].body)
+        self.assertIn('?lang=fr', self.mail.outbox[-1].body)
 
     def test_enlace_manipulado_no_es_valido(self):
         resp = self.client.get('/cuenta/restablecer/MQ/abc-123/', follow=True)

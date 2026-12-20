@@ -1,0 +1,59 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Terms and conditions{% endblock %}
+{% block contenido %}
+<h1>Terms and conditions of use</h1>
+<p class="meta">Popayán Descubre · Effective from: {{ r.vigencia }}</p>
+
+<p>These terms govern the use of the Popayán Descubre app, offered by {{ r.responsable }}
+({{ r.identificacion }}). By creating an account or using the app you accept them. If you do not
+agree, do not use it.</p>
+
+<h2>1. What the app offers</h2>
+<p>Tourist information about Popayán: places, restaurants, accommodations, events and news; maps;
+favorites; history; and reviews from other users. The app does not sell products or take payments.
+When it offers to contact a restaurant, accommodation or organizer (for example by WhatsApp or
+phone), any booking or purchase is a direct agreement between you and that third party.</p>
+
+<h2>2. Accuracy of the information</h2>
+<p>We try to keep the information (opening hours, prices, dates, addresses) correct, but it may
+change without notice and part of it comes from third parties. Confirm it with the establishment or
+organizer before you travel or pay.</p>
+
+<h2>3. Your account</h2>
+<ul>
+  <li>You must provide truthful data and keep your password secret; you are responsible for the
+      activity of your account.</li>
+  <li>Minors under 18 need authorization from their legal representative.</li>
+  <li>You can delete your account at any time from Settings
+      (<a href="{% url 'legal_eliminar_cuenta' %}{{ lang }}">more information</a>).</li>
+</ul>
+
+<h2>4. Reviews and content you post</h2>
+<p>You are responsible for what you post. You may not post content that is false, offensive,
+discriminatory, illegal, promotional, that infringes third-party rights or that includes other
+people's personal data. You grant us a free, non-exclusive license to display your reviews within
+the app for as long as they exist. We may remove content that breaks these rules and suspend
+accounts that repeatedly break them.</p>
+
+<h2>5. Permitted use</h2>
+<p>Do not attempt to access other people's systems or accounts without authorization, extract data
+in bulk, overload the service or use it for unlawful purposes.</p>
+
+<h2>6. Intellectual property</h2>
+<p>The app, its design and its own content belong to {{ r.responsable }} or its licensors.
+Third-party trademarks, photographs and information belong to their owners.</p>
+
+<h2>7. Liability</h2>
+<p>The app is provided "as is". To the extent permitted by Colombian law, we are not liable for
+damages arising from third-party information, service interruptions or agreements you make with
+establishments or organizers. Nothing in the above limits the rights granted to you by the Consumer
+Statute (Law 1480 of 2011).</p>
+
+<h2>8. Personal data</h2>
+<p>The processing of your data is governed by the <a href="{% url 'legal_privacidad' %}{{ lang }}">Personal
+data processing policy</a>.</p>
+
+<h2>9. Changes, governing law and contact</h2>
+<p>We may update these terms and will announce it in the app. They are governed by the laws of the
+Republic of Colombia. Contact: {{ r.correo }}.</p>
+{% endblock %}

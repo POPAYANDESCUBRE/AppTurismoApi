@@ -136,7 +136,13 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# Django 5.1 eliminó STATICFILES_STORAGE (se ignoraba sin avisar). En local y en los tests, almacenamiento
+# simple; en Railway, WhiteNoise comprimido y con manifiesto (railway.py, BE-P10).
+# 'default' (imágenes subidas): disco local; en Railway, Cloudflare R2 si hay variables R2_* (railway.py).
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 
 
 # Default primary key field type

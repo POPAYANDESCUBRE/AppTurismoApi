@@ -33,7 +33,7 @@ class AlojamientoSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ('fecha_creacion', 'fecha_actualizacion', 'estado', 'rating_avg', 'rating_count', 'promedio_valoracion')
 
-    def get_is_favorito(self, obj):
+    def get_is_favorito(self, obj) -> bool:
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             from django.contrib.contenttypes.models import ContentType

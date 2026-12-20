@@ -53,6 +53,31 @@ class LugarValoracionesLikeTests(APITestCase):
             resp = self.client.post(self.url, {"valoracion": 5, "texto": texto}, format="json")
             self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
 
+    def test_listado_muestra_nombre_publico_sin_datos_personales(self):
+        """Reseñas con "Nombre I.": ni el correo ni el apellido completo salen en la respuesta."""
+        self.usuario.nombre, self.usuario.apellido = "ana maría", "muñoz"
+        self.usuario.save()
+        sin_nombre = Usuario.objects.create(correo="x@example.com")
+        for autor, texto in ((self.usuario, "Muy bonito"), (sin_nombre, "Volvería")):
+            self.client.force_authenticate(autor)
+            self.client.post(self.url, {"valoracion": 4, "texto": texto}, format="json")
+        self.client.force_authenticate(self.otro)
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        with CaptureQueriesContext(connection) as con_dos:
+            resp = self.client.get(self.url)
+        tercero = Usuario.objects.create(correo="z@example.com", nombre="Eva", apellido="R")
+        ValoracionComentario.objects.create(usuario=tercero, content_object=self.lugar, valoracion=3, texto="Bien")
+        with CaptureQueriesContext(connection) as con_tres:
+            self.client.get(self.url)
+        # select_related: una reseña más no añade una consulta para leer su autor
+        self.assertEqual(len(con_dos), len(con_tres))
+        resultados = resp.data["results"] if isinstance(resp.data, dict) else resp.data
+        autores = {r["texto"]: r["autor"] for r in resultados}
+        self.assertEqual(autores, {"Muy bonito": "Ana M.", "Volvería": None})
+        self.assertNotIn("muñoz", str(resp.content.decode()).lower())
+        self.assertNotIn("@example.com", resp.content.decode())
+
     def test_listado_incluye_autor_para_que_la_app_identifique_su_like(self):
         self.client.force_authenticate(self.usuario)
         self.client.post(self.url, {"valoracion": 5}, format="json")

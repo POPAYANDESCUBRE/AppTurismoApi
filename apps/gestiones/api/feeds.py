@@ -1,6 +1,8 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import permissions
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.utils import timezone
@@ -29,6 +31,7 @@ from apps.gestiones.api.serializers import RedSocialSerializer
 class ConfiguracionView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT, description='Catálogos para los formularios y filtros de la app.')
     @method_decorator(cache_page(60 * 60))
     def get(self, request):
         return Response({
@@ -102,6 +105,9 @@ def resumen_interacciones(request, grupos):
 class ExplorarView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT,
+                   description='Pantalla Explorar: destacados, eventos, noticias e `interacciones` (likes, comentarios y '
+                               '`me_gusta` del usuario por entidad; por eso no se cachea en el servidor).')
     def get(self, request):
         now = timezone.now()
         next_week = now + timedelta(days=7)
@@ -154,6 +160,9 @@ class ExplorarView(APIView):
 class MapaPinesView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT,
+                   description='Pines del mapa (lugares, restaurantes, alojamientos y eventos). Los ids se repiten entre '
+                               'tipos: identificar cada pin por `tipo` + `id`.')
     def get(self, request):
         pines = []
         
@@ -179,6 +188,9 @@ class MapaPinesView(APIView):
 class BuscarView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT,
+                   parameters=[OpenApiParameter('q', str, required=True, description='Texto a buscar (mínimo 2 caracteres).')],
+                   description='Búsqueda en lugares, eventos y noticias.')
     def get(self, request):
         query = request.query_params.get('q', '')
         if len(query) < 2:

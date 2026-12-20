@@ -1,0 +1,51 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Politique de cookies{% endblock %}
+{% block contenido %}
+<h1>Politique de cookies</h1>
+<p class="meta">Popayán Descubre · En vigueur depuis le : {{ r.vigencia }}</p>
+
+<p>Un cookie est un petit fichier qu’un site web enregistre dans votre navigateur. Cette page explique
+quels cookies utilise Popayán Descubre. Elle complète la
+<a href="{% url 'legal_privacidad' %}{{ lang }}">politique de traitement des données personnelles</a>.</p>
+
+<h2>1. L’application n’utilise pas de cookies</h2>
+<p>L’application mobile n’enregistre pas de cookies. Pour vous garder connecté, elle utilise un jeton
+conservé chiffré sur votre téléphone, qui est supprimé lorsque vous vous déconnectez ou supprimez votre compte.</p>
+
+<h2>2. Pages web qui utilisent des cookies</h2>
+<p>Les pages légales (celle-ci, la politique de confidentialité, les conditions et la page de
+suppression du compte) n’utilisent aucun cookie. Seules ces pages web utilisent des cookies :</p>
+<ul>
+  <li>La page pour <strong>créer un nouveau mot de passe</strong>, à laquelle vous accédez depuis le
+      lien de l’e-mail de récupération.</li>
+  <li>Le <strong>panneau d’administration</strong> et la documentation technique de l’API, utilisés
+      uniquement par l’équipe de Popayán Descubre.</li>
+</ul>
+
+<h2>3. De quels cookies s’agit-il</h2>
+<p>Tous sont <strong>techniques</strong> : sans eux, ces pages ne peuvent pas fonctionner de manière
+sécurisée. Nous n’utilisons pas de cookies d’analyse, de publicité ou de réseaux sociaux, ni de
+cookies tiers.</p>
+<table>
+  <tr><th>Cookie</th><th>À quoi il sert</th><th>Durée</th></tr>
+  <tr><td><code>{{ cookies.csrf }}</code></td>
+      <td>Protège les formulaires contre les envois falsifiés depuis d’autres sites (attaques CSRF).
+          Il ne contient aucune donnée personnelle.</td>
+      <td>{% if cookies.csrf_hasta_cerrar %}Jusqu’à la fermeture du navigateur{% else %}Persistant{% endif %}</td></tr>
+  <tr><td><code>{{ cookies.sesion }}</code></td>
+      <td>Maintient la session : il retient que le lien de récupération a déjà été vérifié pendant que
+          vous choisissez votre nouveau mot de passe, ou qu’un administrateur s’est connecté au panneau.
+          Il ne contient qu’un identifiant aléatoire ; les données de session sont conservées sur le
+          serveur. Il n’est pas accessible depuis JavaScript.</td>
+      <td>{{ cookies.sesion_horas }} heures au maximum</td></tr>
+</table>
+
+<h2>4. Base légale et comment les contrôler</h2>
+<p>Étant indispensables au service que vous demandez (réinitialiser votre mot de passe ou gérer le
+contenu), ces cookies ne nécessitent pas de consentement séparé. Vous pouvez les supprimer ou les
+bloquer dans les paramètres de votre navigateur, mais ces pages ne fonctionneront alors plus.</p>
+
+<h2>5. Modifications et contact</h2>
+<p>Si nous commençons à utiliser d’autres cookies, nous mettrons cette page à jour au préalable. Pour
+toute question, écrivez à <strong>{{ r.correo }}</strong>.</p>
+{% endblock %}

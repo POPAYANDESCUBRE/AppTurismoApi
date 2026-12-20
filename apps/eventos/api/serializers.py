@@ -31,7 +31,7 @@ class EventoSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ('promedio_valoracion', 'rating_count')
 
-    def get_tipo_evento(self, obj):
+    def get_tipo_evento(self, obj) -> dict | None:
         if obj.tipo_evento:
             return {
                 'id': obj.tipo_evento.id,
@@ -39,7 +39,7 @@ class EventoSerializer(serializers.ModelSerializer):
             }
         return None
 
-    def get_is_favorito(self, obj):
+    def get_is_favorito(self, obj) -> bool:
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             from django.contrib.contenttypes.models import ContentType

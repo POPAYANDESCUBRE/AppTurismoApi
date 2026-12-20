@@ -1,0 +1,31 @@
+{% extends "legal/base.html" %}
+{% block titulo %}Supprimer votre compte{% endblock %}
+{% block contenido %}
+<h1>Supprimer votre compte Popayán Descubre</h1>
+
+<h2>Depuis l’application (immédiat)</h2>
+<ol>
+  <li>Ouvrez l’application et connectez-vous.</li>
+  <li>Allez dans <strong>Profil → Paramètres → Supprimer le compte</strong>.</li>
+  <li>Confirmez. Le compte est supprimé immédiatement.</li>
+</ol>
+
+<h2>Sans accès à l’application</h2>
+<p>Écrivez à <strong>{{ r.correo }}</strong> depuis l’adresse e-mail utilisée lors de votre
+inscription, avec l’objet « Supprimer le compte ». Pour protéger votre compte, nous pouvons vous
+demander de confirmer que vous en êtes le titulaire. Nous le supprimerons dans un délai maximal de 15
+jours ouvrables et vous le confirmerons par e-mail.</p>
+
+<h2>Ce qui est supprimé</h2>
+<p class="aviso">Votre compte et vos données de profil (e-mail, nom, document, date de naissance,
+photo…), vos favoris, votre historique de visites, vos notifications et préférences, ainsi que vos
+avis et « j’aime » sont définitivement supprimés. Cette action est irréversible. Vous pourrez ensuite
+vous réinscrire avec la même adresse e-mail en tant que nouvel utilisateur.</p>
+
+<h2>Ce qui est conservé</h2>
+<p>Rien qui soit associé à vous dans la base de données active. Les sauvegardes, qui peuvent contenir
+vos données, sont écrasées dans un délai maximal de {{ r.retencion_backups }} jours.</p>
+
+<p>Plus d’informations dans la <a href="{% url 'legal_privacidad' %}{{ lang }}">Politique de traitement
+des données personnelles</a>.</p>
+{% endblock %}

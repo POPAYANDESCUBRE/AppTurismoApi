@@ -23,6 +23,8 @@ class HistorialNavegacionViewset(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):  # esquema de /api/docs/ (usuario anónimo)
+            return HistorialNavegacion.objects.none()
         return HistorialNavegacion.objects.filter(usuario=self.request.user, estado=True)
 
     def create(self, request, *args, **kwargs):

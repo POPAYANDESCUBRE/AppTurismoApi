@@ -50,6 +50,8 @@ class FavoritoViewset(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):  # esquema de /api/docs/ (usuario anónimo)
+            return Favorito.objects.none()
         qs = Favorito.objects.filter(usuario=self.request.user, estado=True)
         return filtrar_por_entidad(qs, self.request.query_params)
 
@@ -70,8 +72,10 @@ class ValoracionComentarioViewset(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):  # esquema de /api/docs/ (usuario anónimo)
+            return ValoracionComentario.objects.none()
         # Only return current user's own reviews
-        qs = ValoracionComentario.objects.filter(usuario=self.request.user, estado=True)
+        qs = ValoracionComentario.objects.filter(usuario=self.request.user, estado=True).select_related('usuario')
         return filtrar_por_entidad(qs, self.request.query_params)
 
     def create(self, request, *args, **kwargs):
