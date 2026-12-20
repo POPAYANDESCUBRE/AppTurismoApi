@@ -1,3 +1,4 @@
+from core.galeria import FotoGaleriaSerializer
 from rest_framework import serializers
 from apps.alojamientos.models import TipoAlojamiento, TipoHabitacion, Alojamiento
 
@@ -41,3 +42,11 @@ class AlojamientoSerializer(serializers.ModelSerializer):
             ct = ContentType.objects.get_for_model(obj)
             return Favorito.objects.filter(usuario=request.user, content_type=ct, object_id=obj.id).exists()
         return False
+
+
+class AlojamientoDetalleSerializer(AlojamientoSerializer):
+    """Detalle (retrieve): añade la galería de fotos, que los listados no necesitan."""
+    imagenes = FotoGaleriaSerializer(many=True, read_only=True)
+
+    class Meta(AlojamientoSerializer.Meta):
+        fields = AlojamientoSerializer.Meta.fields + ['imagenes']

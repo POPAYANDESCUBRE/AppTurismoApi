@@ -1,5 +1,6 @@
 from django.db import models
 from core.imagenes import ImagenOptimizadaMixin
+from core.galeria import FotoGaleria
 from django.contrib.contenttypes.fields import GenericRelation
 from apps.usuarios.models import InformacionBase
 
@@ -91,3 +92,19 @@ class Plato(ImagenOptimizadaMixin, InformacionBase):
         verbose_name = "Plato"
         verbose_name_plural = "Platos"
         unique_together = ('restaurante', 'nombre')
+
+
+class ImagenRestaurante(FotoGaleria):
+    """Foto de la galería (además de la portada `imagen`); ver core/galeria.py."""
+    restaurante = models.ForeignKey(Restaurante, on_delete=models.CASCADE, related_name='imagenes')
+    imagen = models.ImageField(upload_to='media/imagenes/restaurantes/galeria')
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/restaurantes/galeria/miniaturas',
+                                         null=True, blank=True, editable=False)
+
+    def __str__(self):
+        return f"{self.restaurante.nombre} — imagen {self.orden}"
+
+    class Meta(FotoGaleria.Meta):
+        db_table = "restaurantes.ImagenRestaurante"
+        verbose_name = "Imagen Restaurante"
+        verbose_name_plural = "Imágenes Restaurante"

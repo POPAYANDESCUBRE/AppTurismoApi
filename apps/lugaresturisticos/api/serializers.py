@@ -2,12 +2,24 @@ from apps.lugaresturisticos.models import LugarTuristico, ImagenLugar, EtiquetaL
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
 from apps.gestiones.models import Favorito
+from core.galeria import FotoGaleriaSerializer
 
 class ImagenLugarSerializer(serializers.ModelSerializer):
+    """Por la API se añaden fotos por enlace (`url`, solo administradores); desde el admin se suben archivos.
+    Al leer, `url` es la del archivo (absoluta) o el enlace, y `miniatura` la versión pequeña si existe."""
+
     class Meta:
         model = ImagenLugar
         fields = ['id', 'lugar', 'url', 'orden', 'fecha_creacion']
         read_only_fields = ('fecha_creacion',)
+        extra_kwargs = {'url': {'required': True, 'allow_blank': False}}
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        foto = FotoGaleriaSerializer(obj, context=self.context).data
+        data['url'] = foto['url']
+        data['miniatura'] = foto['miniatura']
+        return data
 
 
 class EtiquetaLugarSerializer(serializers.ModelSerializer):

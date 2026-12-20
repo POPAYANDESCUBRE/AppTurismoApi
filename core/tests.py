@@ -704,3 +704,185 @@ class EsquemaApiTests(TestCase):
                 esquema = f.read()
         for ruta in ('/api/v1/explorar/', '/api/v1/mapa/pines/', '/api/v1/buscar/', '/api/v1/configuracion/'):
             self.assertIn(ruta + ':', esquema)
+
+
+class GaleriaFotosTests(TestCase):
+    """Varias fotos por lugar, restaurante, alojamiento y evento (core/galeria.py): se procesan como la
+    portada, el detalle las devuelve en orden y sus archivos se borran con la foto o con la entidad."""
+
+    MEMORIA = {
+        'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    }
+
+    def setUp(self):
+        from django.core.cache import cache
+        from django.test import override_settings
+        cache.clear()
+        ajuste = override_settings(STORAGES=self.MEMORIA)
+        ajuste.enable()
+        self.addCleanup(ajuste.disable)
+        from rest_framework.test import APIClient
+        from apps.usuarios.models import Usuario
+        self.turista = Usuario.objects.create_user(correo='turista@example.com', password='Clave-Segura-123')
+        self.api = APIClient()
+        self.api.force_authenticate(self.turista)
+
+    @staticmethod
+    def _jpeg(ancho=2400, alto=1600, exif_gps=False):
+        import io
+        from PIL import Image
+        imagen = Image.new('RGB', (ancho, alto), (30, 90, 160))
+        exif = Image.Exif()
+        if exif_gps:
+            exif[0x8825] = {2: (2.0, 26.0, 30.0), 4: (76.0, 36.0, 22.0)}
+        salida = io.BytesIO()
+        imagen.save(salida, format='JPEG', exif=exif)
+        return salida.getvalue()
+
+    def _archivo(self, nombre='foto.jpg', **kwargs):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return SimpleUploadedFile(nombre, self._jpeg(**kwargs), content_type='image/jpeg')
+
+    def _entidades(self):
+        from apps.alojamientos.models import Alojamiento
+        from apps.eventos.models import Evento
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.restaurantes.models import Restaurante
+        ahora = timezone.now()
+        return {
+            'restaurantes': Restaurante.objects.create(nombre='La Cosecha', direccion='x', latitud=2.4, longitud=-76.6),
+            'alojamientos': Alojamiento.objects.create(nombre='Casa Mosquera', descripcion='d', direccion='x',
+                                                       latitud=2.4, longitud=-76.6, precio=100000),
+            'eventos': Evento.objects.create(nombre='Semana Santa', descripcion='d', direccion='x', latitud=2.4,
+                                             longitud=-76.6, fecha_inicio=ahora + timedelta(days=1),
+                                             fecha_fin=ahora + timedelta(days=2)),
+        }
+
+    def test_la_foto_se_reduce_pierde_el_gps_y_tiene_miniatura(self):
+        from PIL import Image
+        from core.galeria import anadir_fotos
+        restaurante = self._entidades()['restaurantes']
+        foto, = anadir_fotos(restaurante, [self._archivo(exif_gps=True)])
+        with foto.imagen.open('rb') as f:
+            imagen = Image.open(f)
+            self.assertLessEqual(max(imagen.size), 1600)
+            self.assertNotIn(0x8825, imagen.getexif())
+        with foto.imagen_miniatura.open('rb') as f:
+            self.assertLessEqual(max(Image.open(f).size), 640)
+        self.assertIn('/galeria/', foto.imagen.name)
+
+    def test_el_detalle_devuelve_las_fotos_en_orden_y_el_listado_no(self):
+        from core.galeria import anadir_fotos
+        for ruta, entidad in self._entidades().items():
+            with self.subTest(ruta=ruta):
+                primera, segunda = anadir_fotos(entidad, [self._archivo('a.jpg'), self._archivo('b.jpg')])
+                self.assertEqual((primera.orden, segunda.orden), (1, 2))
+                # Se reordenan en el admin: la segunda pasa delante
+                segunda.orden = 0
+                segunda.save(update_fields=['orden'])
+
+                datos = self.api.get(f'/api/v1/{ruta}/{entidad.id}/').json()
+                self.assertEqual([f['id'] for f in datos['imagenes']], [segunda.id, primera.id])
+                foto = datos['imagenes'][0]
+                self.assertTrue(foto['url'].startswith('http://testserver/'), foto)
+                self.assertTrue(foto['miniatura'].startswith('http://testserver/'), foto)
+                self.assertNotEqual(foto['url'], foto['miniatura'])
+
+                listado = self.api.get(f'/api/v1/{ruta}/').json()
+                elementos = listado.get('results', listado)
+                self.assertTrue(elementos)
+                self.assertNotIn('imagenes', elementos[0])
+
+    def test_sin_fotos_el_detalle_da_una_lista_vacia(self):
+        entidad = self._entidades()['alojamientos']
+        self.assertEqual(self.api.get(f'/api/v1/alojamientos/{entidad.id}/').json()['imagenes'], [])
+
+    def test_borrar_la_foto_o_la_entidad_borra_los_archivos(self):
+        from django.core.files.storage import default_storage
+        from core.galeria import anadir_fotos
+        entidades = self._entidades()
+        foto, = anadir_fotos(entidades['eventos'], [self._archivo()])
+        nombres = [foto.imagen.name, foto.imagen_miniatura.name]
+        self.assertTrue(all(default_storage.exists(n) for n in nombres))
+        with self.captureOnCommitCallbacks(execute=True):
+            foto.delete()
+        self.assertFalse(any(default_storage.exists(n) for n in nombres))
+
+        otra, = anadir_fotos(entidades['restaurantes'], [self._archivo()])
+        nombre = otra.imagen.name
+        with self.captureOnCommitCallbacks(execute=True):
+            entidades['restaurantes'].delete()  # CASCADE
+        self.assertFalse(default_storage.exists(nombre))
+
+    def test_lugar_fotos_antiguas_por_enlace_y_nuevas_subidas(self):
+        from apps.lugaresturisticos.models import ImagenLugar, LugarTuristico
+        from core.galeria import anadir_fotos
+        lugar = LugarTuristico.objects.create(nombre='Puente', descripcion='d', direccion='x', latitud=2.4, longitud=-76.6)
+        ImagenLugar.objects.create(lugar=lugar, url='https://fotos.example/puente.jpg', orden=1)
+        anadir_fotos(lugar, [self._archivo()])
+        fotos = self.api.get(f'/api/v1/lugares/{lugar.id}/imagenes/').json()
+        self.assertEqual(len(fotos), 2)
+        self.assertEqual(fotos[0]['url'], 'https://fotos.example/puente.jpg')
+        self.assertIsNone(fotos[0]['miniatura'])
+        self.assertTrue(fotos[1]['url'].startswith('http://testserver/'), fotos[1])
+        self.assertTrue(fotos[1]['miniatura'].startswith('http://testserver/'), fotos[1])
+        self.assertEqual(fotos[1]['orden'], 2)  # se añade al final
+
+    def test_por_la_api_una_foto_de_lugar_necesita_enlace(self):
+        from apps.lugaresturisticos.models import LugarTuristico
+        from apps.usuarios.models import Usuario
+        lugar = LugarTuristico.objects.create(nombre='Morro', descripcion='d', direccion='x', latitud=2.4, longitud=-76.6)
+        admin = Usuario.objects.create_superuser(correo='admin@example.com', password='Clave-Segura-123')
+        from rest_framework.test import APIClient
+        api = APIClient()
+        api.force_authenticate(admin)
+        self.assertEqual(api.post(f'/api/v1/lugares/{lugar.id}/imagenes/', {'orden': 1}, format='json').status_code, 400)
+        self.assertEqual(api.post(f'/api/v1/lugares/{lugar.id}/imagenes/',
+                                  {'url': 'https://fotos.example/morro.jpg'}, format='json').status_code, 201)
+
+    def test_campo_de_varias_fotos(self):
+        from django import forms
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from core.galeria import MAX_FOTOS_POR_SUBIDA, CampoVariasImagenes
+        campo = CampoVariasImagenes()
+        self.assertEqual(campo.clean([]), [])
+        self.assertEqual(len(campo.clean([self._archivo('a.jpg'), self._archivo('b.jpg')])), 2)
+        with self.assertRaises(forms.ValidationError):
+            campo.clean([SimpleUploadedFile('virus.jpg', b'no soy una imagen', content_type='image/jpeg')])
+        with self.assertRaises(forms.ValidationError):
+            campo.clean([self._archivo(f'{i}.jpg', ancho=10, alto=10) for i in range(MAX_FOTOS_POR_SUBIDA + 1)])
+
+    def test_admin_sube_varias_fotos_a_la_vez(self):
+        from django.contrib import admin
+        from django.test import RequestFactory
+        from apps.alojamientos.models import Alojamiento
+        alojamiento = self._entidades()['alojamientos']
+        modelo_admin = admin.site._registry[Alojamiento]
+        from apps.usuarios.models import Usuario
+        peticion = RequestFactory().get('/')
+        peticion.user = Usuario.objects.create_superuser(correo='admin@example.com', password='Clave-Segura-123')
+        formulario = modelo_admin.get_form(peticion, alojamiento)
+        self.assertIn('fotos_nuevas', formulario.base_fields)
+        self.assertTrue(formulario(instance=alojamiento).is_multipart())
+
+        class FormularioGuardado:
+            instance = alojamiento
+            cleaned_data = {'fotos_nuevas': [self._archivo('a.jpg'), self._archivo('b.jpg'), self._archivo('c.jpg')]}
+
+            def save_m2m(self):
+                pass
+
+        modelo_admin.save_related(peticion, FormularioGuardado(), [], change=True)
+        self.assertEqual(list(alojamiento.imagenes.values_list('orden', flat=True)), [1, 2, 3])
+
+        # La página del admin se abre con el campo de selección múltiple y la lista de fotos con su vista previa
+        self.client.force_login(peticion.user)
+        pagina = self.client.get(f'/admin/alojamientos/alojamiento/{alojamiento.id}/change/')
+        self.assertEqual(pagina.status_code, 200)
+        html = pagina.content.decode()
+        self.assertIn('name="fotos_nuevas"', html)
+        self.assertIn('multiple', html[html.index('name="fotos_nuevas"') - 200:html.index('name="fotos_nuevas"') + 200])
+        self.assertIn('enctype="multipart/form-data"', html)
+        self.assertEqual(html.count('style="height:64px'), 3)  # vista previa de cada foto

@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from apps.alojamientos.models import Alojamiento, TipoAlojamiento, TipoHabitacion
 from apps.gestiones.models import ValoracionComentario
-from .serializers import AlojamientoSerializer, TipoAlojamientoSerializer, TipoHabitacionSerializer
+from .serializers import AlojamientoDetalleSerializer, AlojamientoSerializer, TipoAlojamientoSerializer, TipoHabitacionSerializer
 from apps.gestiones.api.serializers import ValoracionComentarioSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -35,6 +35,10 @@ class AlojamientoViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
     filterset_fields = ['tipo_alojamiento', 'tipo_habitacion', 'es_destacado']
     search_fields = ['nombre', 'descripcion']
     ordering_fields = ['precio', 'rating_avg', 'nombre']
+
+    def get_serializer_class(self):
+        # Solo el detalle incluye la galería: los listados no la necesitan
+        return AlojamientoDetalleSerializer if self.action == 'retrieve' else super().get_serializer_class()
 
     def get_serializer_context(self):
         context = super().get_serializer_context()

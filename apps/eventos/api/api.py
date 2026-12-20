@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from apps.eventos.models import Evento, TipoEvento
 from apps.gestiones.models import ValoracionComentario
-from .serializers import EventoSerializer, TipoEventoSerializer
+from .serializers import EventoDetalleSerializer, EventoSerializer, TipoEventoSerializer
 from apps.gestiones.api.serializers import ValoracionComentarioSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -35,6 +35,10 @@ class EventoViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
     }
     search_fields = ['nombre', 'descripcion']
     ordering_fields = ['fecha_inicio', 'precio', 'rating_avg']
+
+    def get_serializer_class(self):
+        # Solo el detalle incluye la galería: los listados no la necesitan
+        return EventoDetalleSerializer if self.action == 'retrieve' else super().get_serializer_class()
 
     def get_serializer_context(self):
         context = super().get_serializer_context()

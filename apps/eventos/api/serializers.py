@@ -1,3 +1,4 @@
+from core.galeria import FotoGaleriaSerializer
 from rest_framework import serializers
 from apps.eventos.models import TipoEvento, Evento
 
@@ -47,3 +48,11 @@ class EventoSerializer(serializers.ModelSerializer):
             ct = ContentType.objects.get_for_model(obj)
             return Favorito.objects.filter(usuario=request.user, content_type=ct, object_id=obj.id, estado=True).exists()
         return False
+
+
+class EventoDetalleSerializer(EventoSerializer):
+    """Detalle (retrieve): añade la galería de fotos, que los listados no necesitan."""
+    imagenes = FotoGaleriaSerializer(many=True, read_only=True)
+
+    class Meta(EventoSerializer.Meta):
+        fields = EventoSerializer.Meta.fields + ['imagenes']

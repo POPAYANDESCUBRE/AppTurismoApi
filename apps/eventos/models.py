@@ -1,5 +1,6 @@
 from django.db import models
 from core.imagenes import ImagenOptimizadaMixin
+from core.galeria import FotoGaleria
 from django.contrib.contenttypes.fields import GenericRelation
 from apps.usuarios.models import InformacionBase
 
@@ -52,3 +53,19 @@ class Evento(ImagenOptimizadaMixin, InformacionBase):
             # Próximos eventos: filter(estado=True, fecha_inicio__gte=now).order_by('fecha_inicio')
             models.Index(fields=['estado', 'fecha_inicio'], name='evento_estado_fecha_idx'),
         ]
+
+
+class ImagenEvento(FotoGaleria):
+    """Foto de la galería (además de la portada `imagen`); ver core/galeria.py."""
+    evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name='imagenes')
+    imagen = models.ImageField(upload_to='media/imagenes/eventos/galeria')
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/eventos/galeria/miniaturas',
+                                         null=True, blank=True, editable=False)
+
+    def __str__(self):
+        return f"{self.evento.nombre} — imagen {self.orden}"
+
+    class Meta(FotoGaleria.Meta):
+        db_table = "eventos.ImagenEvento"
+        verbose_name = "Imagen Evento"
+        verbose_name_plural = "Imágenes Evento"

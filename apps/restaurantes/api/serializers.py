@@ -1,3 +1,4 @@
+from core.galeria import FotoGaleriaSerializer
 from rest_framework import serializers
 from apps.restaurantes.models import CategoriaMenu, Restaurante, Plato, TipoRestaurante
 
@@ -50,3 +51,11 @@ class PlatoSerializer(serializers.ModelSerializer):
             'fecha_creacion', 'fecha_actualizacion', 'estado',
         ]
         read_only_fields = ('fecha_creacion', 'fecha_actualizacion', 'estado')
+
+
+class RestauranteDetalleSerializer(RestauranteSerializer):
+    """Detalle (retrieve): añade la galería de fotos, que los listados no necesitan."""
+    imagenes = FotoGaleriaSerializer(many=True, read_only=True)
+
+    class Meta(RestauranteSerializer.Meta):
+        fields = RestauranteSerializer.Meta.fields + ['imagenes']

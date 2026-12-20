@@ -1,5 +1,6 @@
 from django.db import models
 from core.imagenes import ImagenOptimizadaMixin
+from core.galeria import FotoGaleria
 from django.contrib.contenttypes.fields import GenericRelation
 from apps.usuarios.models import InformacionBase
 
@@ -52,20 +53,25 @@ class LugarTuristico(ImagenOptimizadaMixin, InformacionBase):
         ]
 
 
-class ImagenLugar(models.Model):
+class ImagenLugar(FotoGaleria):
+    """Foto de la galería del lugar (core/galeria.py). Las antiguas solo tienen `url` (enlace escrito a
+    mano); las nuevas se suben como archivo y `url` queda vacío."""
     lugar = models.ForeignKey(LugarTuristico, on_delete=models.CASCADE, related_name='imagenes')
-    url = models.URLField()
-    orden = models.PositiveIntegerField(default=0)
-    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    imagen = models.ImageField(upload_to='media/imagenes/lugares-turisticos/galeria', null=True, blank=True)
+    imagen_miniatura = models.ImageField(upload_to='media/imagenes/lugares-turisticos/galeria/miniaturas',
+                                         null=True, blank=True, editable=False)
+    url = models.URLField(blank=True, default='', help_text='Solo fotos antiguas: enlace a la imagen.')
+
+    def url_archivo(self):
+        return self.imagen.url if self.imagen else (self.url or None)
 
     def __str__(self):
         return f"{self.lugar.nombre} — imagen {self.orden}"
 
-    class Meta:
+    class Meta(FotoGaleria.Meta):
         db_table = 'lugaresturisticos"."ImagenLugar'
         verbose_name = "Imagen Lugar"
         verbose_name_plural = "Imágenes Lugar"
-        ordering = ['orden']
 
 
 class EtiquetaLugar(models.Model):

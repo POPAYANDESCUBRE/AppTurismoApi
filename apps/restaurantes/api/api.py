@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from apps.restaurantes.models import Restaurante, Plato, CategoriaMenu, TipoRestaurante
 from apps.gestiones.models import ValoracionComentario
-from .serializers import RestauranteSerializer, PlatoSerializer, CategoriaMenuSerializer, TipoRestauranteSerializer
+from .serializers import RestauranteDetalleSerializer, RestauranteSerializer, PlatoSerializer, CategoriaMenuSerializer, TipoRestauranteSerializer
 from apps.gestiones.api.serializers import ValoracionComentarioSerializer
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
@@ -37,6 +37,10 @@ class RestauranteViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
     filterset_fields = ['es_destacado', 'tipo_restaurante']
     search_fields = ['nombre', 'descripcion']
     ordering_fields = ['rating_avg', 'nombre']
+
+    def get_serializer_class(self):
+        # Solo el detalle incluye la galería: los listados no la necesitan
+        return RestauranteDetalleSerializer if self.action == 'retrieve' else super().get_serializer_class()
 
     def get_serializer_context(self):
         context = super().get_serializer_context()

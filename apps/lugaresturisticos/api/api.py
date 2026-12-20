@@ -58,12 +58,13 @@ class LugarTuristicoViewset(InteraccionesEnListadoMixin, viewsets.ModelViewSet):
         lugar = self.get_object()
         if request.method == 'GET':
             imagenes = lugar.imagenes.all()
-            serializer = ImagenLugarSerializer(imagenes, many=True)
+            # Con la petición, las URLs de los archivos salen absolutas (como las de la portada)
+            serializer = ImagenLugarSerializer(imagenes, many=True, context={'request': request})
             return Response(serializer.data)
         elif request.method == 'POST':
             data = request.data.copy()
             data['lugar'] = lugar.id
-            serializer = ImagenLugarSerializer(data=data)
+            serializer = ImagenLugarSerializer(data=data, context={'request': request})
             serializer.is_valid(raise_exception=True)
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
