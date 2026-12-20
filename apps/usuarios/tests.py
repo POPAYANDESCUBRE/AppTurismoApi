@@ -1,5 +1,6 @@
 from django.core.cache import cache
 from django.conf import settings
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -511,3 +512,121 @@ class ReaplicarBorradosTests(APITestCase):
         salida = self._ejecutar('--log', ruta, '--aplicar')
         self.assertIn(f'{uid}: borrada', salida)
         self.assertFalse(Usuario.objects.filter(pk=uid).exists())
+
+
+MEMORIA = {
+    'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
+
+def _imagen(formato='JPEG', tamano=(1200, 800), modo='RGB', exif_gps=False):
+    import io
+    from PIL import Image
+    imagen = Image.new(modo, tamano, (200, 30, 30) if modo == 'RGB' else (200, 30, 30, 0))
+    salida = io.BytesIO()
+    opciones = {}
+    if exif_gps:
+        exif = Image.Exif()
+        exif[0x0110] = 'Telefono de prueba'          # modelo de cámara
+        exif[0x8825] = {1: 'N', 2: (2.0, 26.0, 0.0)}  # GPSInfo
+        opciones['exif'] = exif
+    imagen.save(salida, format=formato, **opciones)
+    return salida.getvalue()
+
+
+@override_settings(STORAGES=MEMORIA)
+class AvatarTests(APITestCase):
+    """POST/DELETE /me/avatar/: la foto se limpia, se guarda en el almacenamiento y la anterior se borra."""
+    URL = '/api/v1/me/avatar/'
+
+    def setUp(self):
+        cache.clear()
+        self.usuario = Usuario.objects.create(correo='foto@example.com', nombre='F')
+        self.client.force_authenticate(self.usuario)
+
+    def _subir(self, contenido, nombre='foto.jpg', tipo='image/jpeg'):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return self.client.post(self.URL, {'imagen': SimpleUploadedFile(nombre, contenido, content_type=tipo)},
+                                format='multipart')
+
+    def _guardado(self):
+        from django.core.files.storage import default_storage
+        from apps.usuarios.avatar import nombre_guardado
+        self.usuario.refresh_from_db()
+        nombre = nombre_guardado(self.usuario.avatar_url)
+        return nombre, default_storage
+
+    def test_sube_recorta_y_quita_los_metadatos(self):
+        import io
+        from PIL import Image
+        resp = self._subir(_imagen(exif_gps=True))
+        self.assertEqual(resp.status_code, status.HTTP_200_OK, resp.content)
+        self.assertTrue(resp.data['avatar_url'].startswith('http://testserver/media/avatares/'))
+        nombre, almacenamiento = self._guardado()
+        self.assertIsNotNone(nombre)
+        with almacenamiento.open(nombre) as f:
+            guardada = Image.open(io.BytesIO(f.read()))
+        self.assertEqual(guardada.format, 'JPEG')
+        self.assertEqual(guardada.size, (512, 512))
+        self.assertEqual(len(guardada.getexif()), 0)  # ni GPS ni modelo de cámara
+
+    def test_png_transparente_y_webp_tambien_valen(self):
+        self.assertEqual(self._subir(_imagen('PNG', (300, 300), 'RGBA'), 'f.png', 'image/png').status_code, 200)
+        self.assertEqual(self._subir(_imagen('WEBP'), 'f.webp', 'image/webp').status_code, 200)
+
+    def test_subir_otra_borra_la_anterior(self):
+        self._subir(_imagen())
+        primera, almacenamiento = self._guardado()
+        self._subir(_imagen())
+        segunda, _ = self._guardado()
+        self.assertNotEqual(primera, segunda)
+        self.assertFalse(almacenamiento.exists(primera))
+        self.assertTrue(almacenamiento.exists(segunda))
+
+    def test_rechaza_lo_que_no_es_imagen_o_es_demasiado_grande(self):
+        from apps.usuarios import avatar
+        resp = self._subir(b'<?php echo 1; ?>', 'foto.jpg')
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('imagen', resp.data)
+        self.assertEqual(self.client.post(self.URL, {}, format='multipart').status_code, 400)
+        anterior = avatar.MAX_BYTES
+        avatar.MAX_BYTES = 100
+        try:
+            self.assertEqual(self._subir(_imagen()).status_code, 400)
+        finally:
+            avatar.MAX_BYTES = anterior
+        self.usuario.refresh_from_db()
+        self.assertEqual(self.usuario.avatar_url, '')
+
+    def test_quitar_la_foto(self):
+        self._subir(_imagen())
+        nombre, almacenamiento = self._guardado()
+        resp = self.client.delete(self.URL)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data['avatar_url'], '')
+        self.assertFalse(almacenamiento.exists(nombre))
+
+    def test_borrar_la_cuenta_borra_la_foto(self):
+        self._subir(_imagen())
+        nombre, almacenamiento = self._guardado()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.delete('/api/v1/me/').status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(almacenamiento.exists(nombre))
+
+    def test_avatar_url_no_se_puede_escribir_desde_me(self):
+        resp = self.client.patch('/api/v1/me/', {'avatar_url': 'https://rastreo.example/pixel.gif'}, format='json')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.usuario.refresh_from_db()
+        self.assertEqual(self.usuario.avatar_url, '')
+
+    def test_una_url_ajena_nunca_se_borra(self):
+        from apps.usuarios.avatar import nombre_guardado
+        self.assertIsNone(nombre_guardado('https://otro.example/media/avatares/../imagenes/lugar.jpg'))
+        self.assertIsNone(nombre_guardado('https://cdn.example/media/imagenes/lugares-turisticos/a.jpg'))
+        self.assertEqual(nombre_guardado('https://cdn.example/media/avatares/' + 'a' * 32 + '.jpg'),
+                         'media/avatares/' + 'a' * 32 + '.jpg')
+
+    def test_hace_falta_iniciar_sesion(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self._subir(_imagen()).status_code, status.HTTP_401_UNAUTHORIZED)

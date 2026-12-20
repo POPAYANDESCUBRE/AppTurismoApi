@@ -57,8 +57,10 @@ class UsuarioSerializer(serializers.ModelSerializer):
         model = Usuario
         fields = ['id', 'tipo_de_cuenta', 'tipo_documento', 'identificacion', 'correo', 'password', 'nombre', 'apellido', 'fecha_nacimiento', 'idioma', 'nacionalidad', 'avatar_url', 'fecha_creacion', 'fecha_actualizacion', 'is_active',
                   'politica_aceptada_en', 'politica_version', 'password_actual']
+        # avatar_url solo cambia con /me/avatar/: si se pudiera escribir, cualquiera pondría una URL
+        # ajena (o un píxel de rastreo) y al borrar la cuenta no sabríamos qué archivo es suyo.
         read_only_fields = ('tipo_de_cuenta', 'fecha_creacion', 'fecha_actualizacion', 'is_active',
-                            'politica_aceptada_en', 'politica_version')
+                            'politica_aceptada_en', 'politica_version', 'avatar_url')
         extra_kwargs = {
             'password': {'required': False},
             'nombre': {'required': False},

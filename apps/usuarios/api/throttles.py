@@ -34,6 +34,16 @@ class RecuperarContrasenaRateThrottle(AnonRateThrottle):
     scope = 'recuperar'
 
 
+class AvatarRateThrottle(SimpleRateThrottle):
+    """Limita las subidas de foto de perfil por usuario (cada una procesa una imagen de hasta 10 MB)."""
+    scope = 'avatar'
+
+    def get_cache_key(self, request, view):
+        if request.method != 'POST':
+            return None  # quitar la foto no cuesta nada
+        return self.cache_format % {'scope': self.scope, 'ident': request.user.pk}
+
+
 class LoginLockout:
     MAX_FALLOS_CUENTA_IP = 5
     MAX_FALLOS_CUENTA = 20

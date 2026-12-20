@@ -1,6 +1,6 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView, TokenBlacklistView
-from .views import RegistroView, CurrentUserView, LoginView
+from .views import AvatarView, RegistroView, CurrentUserView, LoginView
 from .password_reset import ForgotPasswordView
 
 urlpatterns = [
@@ -13,4 +13,5 @@ urlpatterns = [
     
     # Current user
     path('me/', CurrentUserView.as_view(), name='current_user'),
+    path('me/avatar/', AvatarView.as_view(), name='current_user_avatar'),
 ]

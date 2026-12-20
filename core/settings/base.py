@@ -173,6 +173,7 @@ REST_FRAMEWORK = {
         'login': '10/minute',
         'registro': '5/hour',
         'recuperar': '5/hour',
+        'avatar': '20/hour',
     },
     # Nº de proxies delante de Django (para obtener la IP real del cliente desde
     # X-Forwarded-For). None = usar REMOTE_ADDR (desarrollo local sin proxy).
